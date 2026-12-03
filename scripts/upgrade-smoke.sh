@@ -45,7 +45,7 @@ adb shell am start -n com.bumplog/.MainActivity --es screen home; sleep 8
 dump_texts > $OUT/new-relaunch.txt; adb exec-out screencap -p > $OUT/new-after.png
 grep -h firstInstallTime $OUT/old-pkg.txt $OUT/new-pkg.txt
 [ "$(grep firstInstallTime $OUT/old-pkg.txt)" = "$(grep firstInstallTime $OUT/new-pkg.txt)" ] || { echo "FAIL: firstInstallTime changed (not an in-place update)"; exit 1; }
-grep -q "versionName=$WANTV" $OUT/new-pkg.txt || { echo "FAIL: versionName not $WANTV"; exit 1; }
+grep -Fxq "versionName=$WANTV" $OUT/new-pkg.txt || { echo "FAIL: versionName not $WANTV"; exit 1; }
 adb logcat -d | grep -q "FATAL EXCEPTION" && { echo "FAIL: crash after upgrade"; adb logcat -d | grep -A20 "FATAL EXCEPTION" | head -30; exit 1; }
 # Same state after upgrade: compare only the state-bearing driver/passenger texts, not live data.
 if cmp -s $OUT/old-after-tap.txt $OUT/new-relaunch.txt; then echo "UPGRADE STATE PRESERVED: Home texts after upgrade equal the post-tap 1.19 texts"; else echo "DIFF between 1.19 post-tap and 1.20.0 texts (expected if layout text changed):"; diff $OUT/old-after-tap.txt $OUT/new-relaunch.txt || true; fi
