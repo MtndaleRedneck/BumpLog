@@ -1,0 +1,51 @@
+name: privacy-guard
+on:
+  pull_request:
+  push:
+    branches: ['**']
+    tags: ['**']
+  release:
+    types: [created, published]
+  merge_group:
+permissions:
+  contents: read
+jobs:
+  privacy-guard:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Load patterns (fails closed if secret missing)
+        env:
+          PG_PATTERNS: ${{ secrets.PRIVACY_GUARD_PATTERNS }}
+        run: |
+          if [ -z "$PG_PATTERNS" ]; then
+            echo "privacy-guard FAIL: pattern secret PRIVACY_GUARD_PATTERNS is missing or empty (fork pull requests and Dependabot cannot read it, so they fail closed)."
+            echo "Owner recovery: fix the secret under Settings > Secrets and variables > Actions, or disable the ruleset 'privacy-guard-required' under Settings > Rules."
+            exit 2
+          fi
+          umask 077
+          printf '%s' "$PG_PATTERNS" > "$RUNNER_TEMP/pg.txt"
+      - name: Scan
+        env:
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+        run: |
+          BASE="${{ github.event.pull_request.base.sha || github.event.before }}"
+          case "$BASE" in 0000000*|"") BASE="";; esac
+          if [ -z "$BASE" ]; then
+            BASE=$(git merge-base "origin/$DEFAULT_BRANCH" HEAD 2>/dev/null || true)
+          fi
+          if [ -n "$BASE" ]; then
+            echo "privacy-guard: scanning $BASE..HEAD"
+            python3 .github/privacy_scan.py "$RUNNER_TEMP/pg.txt" --base "$BASE" --head HEAD
+          else
+            echo "privacy-guard: no base commit, scanning the whole tree and history"
+            python3 .github/privacy_scan.py "$RUNNER_TEMP/pg.txt" --tree --head HEAD
+          fi
+          rc=$?
+          [ $rc -eq 0 ] || echo "privacy-guard FAIL (exit $rc): see HIT lines above (rule label and location only). Exit 2 means setup error, fail closed."
+          exit $rc
+      - name: Remove patterns
+        if: always()
+        run: rm -f "$RUNNER_TEMP/pg.txt"
