@@ -339,19 +339,20 @@ jobs:
           BASE=$(git merge-base "origin/$REF_NAME" HEAD)
           RC=0
           python3 .github/privacy_scan.py "$RUNNER_TEMP/pg.txt" --base "$BASE" --head HEAD || RC=$?
-          # check-runs can only be created on a SHA GitHub knows, so the commit goes to a
+          # A failed scan never leaves the commit anywhere: nothing is pushed, not even a temp ref.
+          if [ $RC -ne 0 ]; then
+            rm -f "$RUNNER_TEMP/pg.txt"
+            echo "privacy-guard FAIL on $NEW_SHA (rule label and location only above); nothing pushed."
+            exit 1
+          fi
+          # check-runs can only be created on a SHA GitHub knows, so the scanned-clean commit goes to a
           # temporary unprotected ref first; the branch is pushed only with the green check in place.
           TMP="pg-gate-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
           git push origin "HEAD:refs/heads/$TMP"
-          if [ $RC -ne 0 ]; then
-            echo "privacy-guard FAIL on $NEW_SHA (rule label and location only above); not pushing to $REF_NAME."
-            gh api repos/${{ github.repository }}/check-runs -f name=privacy-guard -f head_sha="$NEW_SHA" -f status=completed -f conclusion=failure -f output.title="privacy-guard" -f output.summary="scan failed; see job log" || true
-            git push origin --delete "$TMP" || true
-            exit 1
-          fi
           gh api repos/${{ github.repository }}/check-runs -f name=privacy-guard -f head_sha="$NEW_SHA" -f status=completed -f conclusion=success -f output.title="privacy-guard" -f output.summary="scan clean ($BASE..$NEW_SHA)"
           git push origin "HEAD:$REF_NAME"
           git push origin --delete "$TMP"
+          rm -f "$RUNNER_TEMP/pg.txt"
 
   # Publish is its own job so a release can only go out AFTER the same commit's build,
   # db-upgrade, release-smoke and screenshots jobs are ALL green - never from inside the
