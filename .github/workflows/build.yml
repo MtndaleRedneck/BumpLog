@@ -264,6 +264,7 @@ jobs:
     # Write access: this job commits the new screenshots.
     permissions:
       contents: write
+      checks: write  # publishes the privacy-guard check that the main ruleset requires
     steps:
       - uses: actions/checkout@v4
         with:
@@ -316,6 +317,32 @@ jobs:
           git add docs/screenshots
           git commit -m "Add app screenshots from emulator" || exit 0
           git pull --rebase origin "$REF_NAME"
+      # The ruleset on main requires a green privacy-guard check on the pushed SHA,
+      # so this job scans its own commit and publishes the check before pushing.
+      - name: Privacy scan and gate the push
+        env:
+          PG_PATTERNS: ${{ secrets.PRIVACY_GUARD_PATTERNS }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REF_NAME: ${{ github.ref_name }}
+        run: |
+          NEW_SHA=$(git rev-parse HEAD)
+          if [ "$NEW_SHA" = "$(git rev-parse "origin/$REF_NAME")" ]; then
+            echo "no new commit to push"
+            exit 0
+          fi
+          if [ -z "$PG_PATTERNS" ]; then
+            echo "privacy-guard FAIL: pattern secret missing, failing closed; not pushing."
+            exit 1
+          fi
+          umask 077
+          printf '%s' "$PG_PATTERNS" > "$RUNNER_TEMP/pg.txt"
+          BASE=$(git merge-base "origin/$REF_NAME" HEAD)
+          if ! python3 .github/privacy_scan.py "$RUNNER_TEMP/pg.txt" --base "$BASE" --head HEAD; then
+            echo "privacy-guard FAIL on $NEW_SHA (rule label and location only above); not pushing."
+            gh api repos/${{ github.repository }}/check-runs -f name=privacy-guard -f head_sha="$NEW_SHA" -f status=completed -f conclusion=failure -f output.title="privacy-guard" -f output.summary="scan failed; see job log" || true
+            exit 1
+          fi
+          gh api repos/${{ github.repository }}/check-runs -f name=privacy-guard -f head_sha="$NEW_SHA" -f status=completed -f conclusion=success -f output.title="privacy-guard" -f output.summary="scan clean ($BASE..$NEW_SHA)"
           git push origin "HEAD:$REF_NAME"
 
   # Publish is its own job so a release can only go out AFTER the same commit's build,
