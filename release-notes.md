@@ -1,3 +1,10 @@
+BumpLog 1.21.0
+
+December 3, 2026. A new app icon.
+
+Changed:
+- BumpLog has a new icon: a rounder, bolder warning triangle on the green background. It shows on your home screen, in the Report last hit button (Full color and Monochrome), and on the website.
+
 BumpLog 1.20.0
 
 November 25, 2026. Smoother tabs and a tidier Settings.
