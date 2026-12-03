@@ -5,6 +5,8 @@ set -e
 OUT=upgrade-smoke; mkdir -p $OUT
 OLD=old/BumpLog-v1.19.0.apk; NEW=app/build/outputs/apk/release/app-release.apk
 WANTV=$(grep -oP 'versionName = "\K[^"]+' app/build.gradle.kts)
+# Fail closed: an empty or odd value would make the version assertion below match anything.
+echo "$WANTV" | grep -qE '^[0-9]+\.[0-9]+\.[0-9]+$' || { echo "FAIL: could not read a single x.y.z versionName from app/build.gradle.kts (got: $WANTV)"; exit 1; }
 adb shell settings put global hide_error_dialogs 1
 adb install $OLD
 for p in ACCESS_FINE_LOCATION ACCESS_COARSE_LOCATION ACCESS_BACKGROUND_LOCATION POST_NOTIFICATIONS ACTIVITY_RECOGNITION; do adb shell pm grant com.bumplog android.permission.$p || true; done
