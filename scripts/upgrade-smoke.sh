@@ -17,10 +17,12 @@ tap_text() { adb shell rm -f /sdcard/u.xml; adb shell uiautomator dump /sdcard/u
   B=$(adb shell cat /sdcard/u.xml | tr '<' '\n' | grep -F "text=\"$1\"" | head -1 | grep -o 'bounds="[^"]*"' | grep -o '[0-9]\+' | tr '\n' ' ')
   [ -n "$B" ] || { echo "FAIL: no node $1"; return 1; }
   set -- $B; adb shell input tap $(( ($1+$3)/2 )) $(( ($2+$4)/2 )); }
+# A newer public release makes 1.19 show its update prompt over the setup screen; dismiss it.
+# The prompt returns on every cold start, so it must be dismissed after each (re)launch before reading UI state.
+dismiss_update_prompt() { for i in 1 2 3; do if dump_texts | grep -qF 'text="Later"'; then tap_text "Later"; sleep 2; else return 0; fi; done; }
 pkginfo > $OUT/old-pkg.txt; cat $OUT/old-pkg.txt
 adb shell am start -n com.bumplog/.MainActivity; sleep 6
-# A newer public release makes 1.19 show its update prompt over the setup screen; dismiss it.
-if dump_texts | grep -qF 'text="Later"'; then tap_text "Later"; sleep 2; fi
+dismiss_update_prompt
 wait_text "Set up your assistant" 15 || { echo "FAIL: setup not shown on fresh 1.19"; exit 1; }
 adb shell am start -n com.bumplog/.MainActivity --es screen home
 wait_text "Logging hits" 15 || { echo "FAIL: 1.19 home not shown"; exit 1; }
@@ -33,6 +35,7 @@ sleep 3; dump_texts > $OUT/old-after-tap.txt; adb exec-out screencap -p > $OUT/o
 if cmp -s $OUT/old-before-tap.txt $OUT/old-after-tap.txt; then echo "FAIL: tap changed nothing on 1.19 (no state created)"; exit 1; fi
 adb shell am force-stop com.bumplog; sleep 2
 adb shell am start -n com.bumplog/.MainActivity --es screen home; sleep 6
+dismiss_update_prompt
 dump_texts > $OUT/old-relaunch.txt
 grep -q "Paused - passenger" $OUT/old-relaunch.txt || { echo "FAIL: state does not persist across relaunch on 1.19 itself; test not discriminating"; cat $OUT/old-relaunch.txt; exit 1; }
 grep -qF "Logging hits" $OUT/old-after-tap.txt && grep -c "Logging hits" $OUT/old-after-tap.txt
