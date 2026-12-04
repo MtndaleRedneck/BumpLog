@@ -1,3 +1,10 @@
+BumpLog 1.21.1
+
+December 4, 2026. The full icon is back.
+
+Changed:
+- The app icon shows the whole warning triangle again, bigger, on the full green gradient.
+
 BumpLog 1.21.0
 
 December 3, 2026. A new app icon.
