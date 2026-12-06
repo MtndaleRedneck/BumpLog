@@ -12,7 +12,7 @@ Captured by CI from the debug build running on an Android emulator, with demo da
 | ![Setup](screenshots/setup.png) | ![Damage report](screenshots/damage.png) | ![Settings](screenshots/settings.png) | ![Settings 2](screenshots/settings-2.png) |
 | ![Settings 3](screenshots/settings-3.png) | | | |
 
-## How reporting works
+## How it works
 
 The app has no server and no accounts. It cannot send email by itself. **Send** opens your mail app with the report already written, addressed to your assistant, and you press send there.
 
@@ -24,6 +24,14 @@ The app has no server and no accounts. It cannot send email by itself. **Send** 
 - Nothing is submitted to a city or agency without your approval. The email says so to the assistant.
 
 **Assistant picker.** Choose Instinct, Tab, or Custom. Presets are empty slots you fill in once on first setup, so the app ships with no personal addresses. Pick a preset and it fills in the address you saved. **Set up your assistant** in Settings copies the assistant guide or resends the setup email; the setup email carries the full guide. A setup link (`bumplog://setup?assistant=instinct&email=you@example.com`) opens a confirmation showing the address. Nothing is saved until you tap Use address.
+
+### Battery setup
+
+Tap **Battery setup** in Settings. On Samsung phones also add the app to Settings > Battery > Background usage limits > Never sleeping apps, or One UI can stop it mid-drive.
+
+### Credits
+
+The built-in natural voice clips were generated with the Kokoro-82M text-to-speech model (Apache-2.0, https://huggingface.co/hexgrad/Kokoro-82M), run through sherpa-onnx (Apache-2.0, https://github.com/k2-fsa/sherpa-onnx).
 
 ## Privacy
 
@@ -43,18 +51,10 @@ The app has no server and no accounts. It cannot send email by itself. **Send** 
 - In-app updates: the check runs once each time the app is opened and stays quiet when offline or rate limited. A download that is interrupted, or an app restart before you finish the Android install step, abandons the update; the file is deleted and the offer comes back at the next open. The new file must be signed by the same key as the installed app, or by a key that the new app's signing history ties to it, and Android makes the final decision when it installs. If the signing key is ever changed without that history, install the new version by hand.
 - No QR setup yet. The setup email and setup link cover first setup.
 
-## Battery setup
-
-Tap **Battery setup** in Settings. On Samsung phones also add the app to Settings > Battery > Background usage limits > Never sleeping apps, or One UI can stop it mid-drive.
-
-## Build
+## Building
 
 ```
 ./gradlew assembleRelease
 ```
 
 Needs JDK 17 and the Android SDK 34. GitHub Actions builds the APK on every push to `main`. Publishing is a manual run with publish turned on, after review. Without the signing secrets the release build is unsigned.
-
-## Credits
-
-The built-in natural voice clips were generated with the Kokoro-82M text-to-speech model (Apache-2.0, https://huggingface.co/hexgrad/Kokoro-82M), run through sherpa-onnx (Apache-2.0, https://github.com/k2-fsa/sherpa-onnx).
