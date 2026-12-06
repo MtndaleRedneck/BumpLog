@@ -1,4 +1,4 @@
-<p align="center"><img src="docs/readme-icon.png" alt="BumpLog icon" width="96"></p>
+<p align="center"><img src="docs/readme-icon.png?v=5" alt="BumpLog icon" width="96"></p>
 
 # BumpLog
 
