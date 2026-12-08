@@ -49,7 +49,7 @@ class Db private constructor(ctx: Context) : SQLiteOpenHelper(ctx, "spotter.db",
         db.execSQL(
             """CREATE TABLE spots(id INTEGER PRIMARY KEY AUTOINCREMENT, report_id TEXT, lat REAL, lon REAL, heading REAL,
             type TEXT, type_user INTEGER, max_g REAL, hit_count INTEGER, speed REAL, first_ts INTEGER, last_ts INTEGER,
-            drive_id INTEGER, review TEXT, warn INTEGER, report_status TEXT, sent_ts INTEGER, address TEXT, clean_passes INTEGER, severity TEXT DEFAULT 'MAJOR', file_trip INTEGER DEFAULT 0, saves INTEGER DEFAULT 0, fixed_after_report INTEGER DEFAULT 0, fixed_ts INTEGER DEFAULT 0, report_no INTEGER DEFAULT 0, town TEXT DEFAULT '', county TEXT DEFAULT '', report_ts INTEGER DEFAULT 0, report_outcome TEXT DEFAULT 'NONE', outcome_ts INTEGER DEFAULT 0)"""
+            drive_id INTEGER, review TEXT, warn INTEGER, report_status TEXT, sent_ts INTEGER, address TEXT, clean_passes INTEGER, severity TEXT DEFAULT 'MAJOR', file_trip INTEGER DEFAULT 0, saves INTEGER DEFAULT 0, fixed_after_report INTEGER DEFAULT 0, fixed_ts INTEGER DEFAULT 0, report_no INTEGER DEFAULT 0, town TEXT DEFAULT '', county TEXT DEFAULT '', report_ts INTEGER DEFAULT 0, report_outcome TEXT DEFAULT 'NONE', outcome_ts INTEGER DEFAULT 0, manual INTEGER DEFAULT 0)"""
         )
         db.execSQL(
             """CREATE TABLE hits(id INTEGER PRIMARY KEY AUTOINCREMENT, spot_id INTEGER, drive_id INTEGER, ts INTEGER,
@@ -65,6 +65,10 @@ class Db private constructor(ctx: Context) : SQLiteOpenHelper(ctx, "spotter.db",
     }
 
     override fun onUpgrade(db: SQLiteDatabase, o: Int, n: Int) {
+        if (o < 8) {
+            // Manual marks: a spot the driver pinned himself (a pothole he avoided), not an impact the phone felt.
+            db.execSQL("ALTER TABLE spots ADD COLUMN manual INTEGER DEFAULT 0")
+        }
         if (o < 2) {
             db.execSQL("ALTER TABLE spots ADD COLUMN fixed_after_report INTEGER DEFAULT 0")
             db.execSQL("ALTER TABLE spots ADD COLUMN fixed_ts INTEGER DEFAULT 0")
@@ -352,6 +356,7 @@ class Db private constructor(ctx: Context) : SQLiteOpenHelper(ctx, "spotter.db",
                 val rs = ReportNumbers.mapStatus(c[b + 2].trim())
                 val road = c[b + 11].trim(); val town = if (withNo && c.size > 13) c[13].trim() else ""; val county = if (withNo && c.size > 14) c[14].trim() else ""
                 val rts = if (withNo && c.size > 15) runCatching { fmt.parse(c[15].trim())!!.time }.getOrDefault(0L) else 0L
+                val manual = withNo && c.size > 16 && c[16].trim() == "1"
                 var sid = made[c[0]]
                 if (sid == null) {
                     sid = db.insert("spots", null, ContentValues().apply {
@@ -362,6 +367,7 @@ class Db private constructor(ctx: Context) : SQLiteOpenHelper(ctx, "spotter.db",
                         put("report_status", rs); put("sent_ts", 0)
                         put("address", road); put("clean_passes", 0)
                         put("report_no", no); put("town", town); put("county", county); put("report_ts", if (rts > 0) rts else if (no > 0) ts else 0)
+                        if (manual) put("manual", 1)
                     })
                     made[c[0]] = sid; n++
                     if (no > maxNo) maxNo = no

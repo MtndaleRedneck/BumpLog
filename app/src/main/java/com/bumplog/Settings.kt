@@ -27,6 +27,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
@@ -47,6 +48,10 @@ fun SettingsCard(content: @Composable ColumnScope.() -> Unit) = Card(content = c
 fun AddressField(label: String, value: String, onChange: (String) -> Unit) {
     val p = LocalPal.current
     val bad = value.isNotBlank() && !Prefs.isValidEmail(value)
+    // A field disposed while it still has focus (its screen swapped away) would leave the cursor
+    // handle on screen; dropping focus on dispose always takes the handle with it.
+    val focusManager = LocalFocusManager.current
+    DisposableEffect(Unit) { onDispose { focusManager.clearFocus() } }
     OutlinedTextField(value, onChange, label = { Text(label) }, singleLine = true, isError = bad,
         supportingText = { if (bad) Text("Enter exactly one email address, like name@example.com. Nothing is sent until it is valid.") }, modifier = Modifier.fillMaxWidth(),
         colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = p.accent, unfocusedBorderColor = p.card2, focusedTextColor = p.text, unfocusedTextColor = p.text, cursorColor = p.accent))
@@ -80,7 +85,6 @@ fun SettingsScreen(tick: Int, scroll: androidx.compose.foundation.ScrollState, a
     var audio by remember { mutableStateOf(Prefs.audioMode) }
     var tone by remember { mutableStateOf(Prefs.tone) }
     var voice by remember { mutableStateOf(Prefs.voice) }
-    var overlay by remember { mutableStateOf(Prefs.overlay) }
     var lock by remember { mutableStateOf(Prefs.lockButtons) }
     var hitTimeout by remember { mutableStateOf(Prefs.hitTimeoutSec.toString()) }
     var car by remember { mutableStateOf(Prefs.carAddress) }
@@ -192,23 +196,6 @@ fun SettingsScreen(tick: Int, scroll: androidx.compose.foundation.ScrollState, a
             { hitTimeout = hitSteps[(hitIdx - 1).coerceAtLeast(0)]; Prefs.hitTimeoutSec = hitTimeout.toInt() },
             { hitTimeout = hitSteps[(hitIdx + 1).coerceAtMost(hitSteps.lastIndex)]; Prefs.hitTimeoutSec = hitTimeout.toInt() })
         Toggle("Lock buttons while moving", lock, "Alerts show no buttons above the minimum speed") { lock = it; Prefs.lockButtons = it }
-        SettingsCard {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) { Txt("Overlay pop-up (experimental)", 17, FontWeight.Bold); Muted("Draws over other apps. Needs 'Appear on top'. Off by default.", 12) }
-                Switch(overlay, {
-                    overlay = it; Prefs.overlay = it
-                    if (it && !Settings.canDrawOverlays(ctx)) ctx.startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:${ctx.packageName}")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-                }, colors = SwitchDefaults.colors(checkedTrackColor = p.accent, checkedThumbColor = p.onAccent,
-                    uncheckedTrackColor = p.card2, uncheckedThumbColor = p.muted, uncheckedBorderColor = p.muted))
-            }
-            Spacer(Modifier.height(10.dp))
-            SmallButton("Preview overlay pop-up", Modifier.fillMaxWidth()) {
-                if (!Notifier.previewOverlay(ctx)) {
-                    toast(ctx, "Allow 'Appear on top' for BumpLog, then tap Preview again.")
-                    ctx.startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:${ctx.packageName}")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-                }
-            }
-        }
 
         SettingsCard {
             Row(verticalAlignment = Alignment.CenterVertically) { Icon(Icons.Default.Email, null, tint = p.accent); Spacer(Modifier.width(10.dp)); Txt("Assistant", 18, FontWeight.Bold) }

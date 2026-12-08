@@ -6,20 +6,6 @@ import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
-import android.graphics.Color
-import androidx.compose.ui.graphics.toArgb
-import android.graphics.PixelFormat
-import android.graphics.Typeface
-import android.graphics.drawable.GradientDrawable
-import android.os.Handler
-import android.os.Looper
-import android.provider.Settings
-import android.view.Gravity
-import android.view.View
-import android.view.WindowManager
-import android.widget.Button
-import android.widget.LinearLayout
-import android.widget.TextView
 import androidx.core.app.NotificationCompat
 
 object Notifier {
@@ -36,8 +22,6 @@ object Notifier {
     const val ID_LOGGING_PAUSED = 9
     const val ID_PASSENGER = 7
     private const val ID_BACKUP = 11
-    private val main = Handler(Looper.getMainLooper())
-    private var overlayView: View? = null
 
     /** Opens Android's own settings for the persistent notification channel. */
     fun openPersistentSettings(ctx: Context) {
@@ -134,7 +118,6 @@ object Notifier {
             b.addAction(0, "Warn me here forever", action(ctx, ActionReceiver.WARN, s.id))
         }
         nm.notify("hit", s.id.toInt(), b.build())
-        if (Prefs.overlay && showButtons) overlay(ctx, s)
     }
 
     /** Names the defect plainly once the user has confirmed its type; before that it stays generic. */
@@ -256,68 +239,4 @@ object Notifier {
     fun cancel(ctx: Context, id: Int) = ctx.getSystemService(NotificationManager::class.java).cancel(id)
     fun cancel(ctx: Context, tag: String, id: Int) = ctx.getSystemService(NotificationManager::class.java).cancel(tag, id)
 
-    // ---- experimental overlay (off by default) ----
-
-    /** Shows the overlay pop-up with sample data so the user can see what it looks like. */
-    fun previewOverlay(ctx: Context): Boolean {
-        if (!Settings.canDrawOverlays(ctx)) return false
-        val now = System.currentTimeMillis()
-        val s = Spot(-1, "BL-PREVIEW", 0.0, 0.0, -1.0, DefectType.values().first(), false, 1.34f, 1, 40f, now, now, 0, "PENDING", false, "NONE", 0, "Sample road", 0, reportNo = 12, town = "Anytown", county = "Example County")
-        overlay(ctx, s, preview = true)
-        return true
-    }
-
-    private fun overlay(ctx: Context, s: Spot, preview: Boolean = false) {
-        if (!Settings.canDrawOverlays(ctx)) return
-        main.post {
-            try {
-                removeOverlay(ctx)
-                val app = ctx.applicationContext
-                val wm = app.getSystemService(WindowManager::class.java)
-                val dp = app.resources.displayMetrics.density
-                val accentArgb = Swatches[Prefs.accent.coerceIn(0, Swatches.lastIndex)].toArgb()
-                val box = LinearLayout(app).apply {
-                    orientation = LinearLayout.VERTICAL
-                    setPadding((18 * dp).toInt(), (14 * dp).toInt(), (18 * dp).toInt(), (14 * dp).toInt())
-                    background = GradientDrawable().apply { setColor(0xFF26262D.toInt()); cornerRadius = 20 * dp; setStroke((2 * dp).toInt(), accentArgb) }
-                }
-                box.addView(TextView(app).apply {
-                    text = (if (preview) "PREVIEW  " else "") + "MAJOR BUMP"; setTextColor(Color.WHITE)
-                    textSize = 16f; typeface = Typeface.DEFAULT_BOLD
-                })
-                val row = LinearLayout(app).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER }
-                fun btn(label: String, act: String) = Button(app).apply {
-                    text = label; isAllCaps = false
-                    setTextColor(if (act == ActionReceiver.YES) onAccentArgb(accentArgb) else Color.WHITE)
-                    background = GradientDrawable().apply { setColor(if (act == ActionReceiver.YES) accentArgb else 0xFF2E2E36.toInt()); cornerRadius = 14 * dp }
-                    setOnClickListener {
-                        if (!preview && act == ActionReceiver.YES) { try { app.startActivity(logItIntent(app, s.id)) } catch (e: Exception) { } }
-                        else if (!preview) app.sendBroadcast(Intent(app, ActionReceiver::class.java).setAction(act).putExtra("spot", s.id).setPackage(app.packageName))
-                        removeOverlay(app)
-                    }
-                }
-                row.addView(btn("Log it", ActionReceiver.YES), LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
-                row.addView(btn("Ignore", ActionReceiver.NO), LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
-                row.addView(btn("Warn", ActionReceiver.WARN), LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
-                box.addView(row)
-                val lp = WindowManager.LayoutParams(
-                    WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.WRAP_CONTENT,
-                    WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
-                    WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
-                    PixelFormat.TRANSLUCENT,
-                ).apply { gravity = Gravity.TOP; y = (60 * dp).toInt(); x = 0 }
-                wm.addView(box, lp)
-                overlayView = box
-                val shown = box
-                // Only this banner's own timer may clear it, and "Never" still clears itself after 30 s.
-                main.postDelayed({ if (overlayView === shown) removeOverlay(app) }, (if (Prefs.hitTimeoutSec > 0) Prefs.hitTimeoutSec else 30) * 1000L)
-            } catch (e: Exception) { }
-        }
-    }
-
-    fun removeOverlay(ctx: Context) {
-        val v = overlayView ?: return
-        overlayView = null
-        try { ctx.applicationContext.getSystemService(WindowManager::class.java).removeView(v) } catch (e: Exception) { }
-    }
 }

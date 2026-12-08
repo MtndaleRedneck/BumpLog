@@ -86,7 +86,8 @@ object Reports {
     fun spotBlock(s: Spot, label: String = s.ref(), hitTs: Long = s.lastTs): String = buildString {
         appendLine(label)
         appendLine("Type: " + s.type.label + " (" + s.severity.lowercase() + ")" + if (s.typeUser) "" else ", type not confirmed")
-        appendLine("Hit: ${pretty(hitTs)}")
+        if (s.manual) appendLine("Marked manually by the driver, who avoided it; no impact was recorded.")
+        appendLine(if (s.manual) "Marked: ${pretty(hitTs)}" else "Hit: ${pretty(hitTs)}")
         if (s.address.isNotBlank()) appendLine("Road: ${s.address}")
         if (s.town.isNotBlank() || s.county.isNotBlank())
             appendLine("Town (phone's guess): " + listOf(s.town, s.county).filter { it.isNotBlank() }.joinToString(", "))
@@ -207,14 +208,14 @@ object Reports {
     fun csvText(ctx: Context): String {
         val db = Db.get(ctx)
         val spots = db.allSpots().associateBy { it.id }
-        val sb = StringBuilder("report_id,report_no,review,report_status,defect_type,hit_time,lat,lon,heading,speed_mph,peak_g,spot_hit_count,road,town,county,report_ts\n")
+        val sb = StringBuilder("report_id,report_no,review,report_status,defect_type,hit_time,lat,lon,heading,speed_mph,peak_g,spot_hit_count,road,town,county,report_ts,manual\n")
         for (h in db.hits(100000)) {
             val s = spots[h.spotId] ?: continue
             sb.append(listOf(s.reportId, s.reportNo.toString(), s.review, s.reportStatus, h.type.name, iso(h.ts),
                 "%.6f".format(Locale.US, h.lat), "%.6f".format(Locale.US, h.lon), "%d".format(Locale.US, h.heading.toInt()), "%.1f".format(Locale.US, h.speedMph),
                 "%.2f".format(Locale.US, h.peakG), s.hitCount.toString(), "\"" + s.address.replace("\"", "'") + "\"",
                 "\"" + s.town.replace("\"", "'") + "\"", "\"" + s.county.replace("\"", "'") + "\"",
-                if (s.reportTs > 0) iso(s.reportTs) else "").joinToString(","))
+                if (s.reportTs > 0) iso(s.reportTs) else "", if (s.manual) "1" else "0").joinToString(","))
             sb.append('\n')
         }
         val dmg = db.damages()

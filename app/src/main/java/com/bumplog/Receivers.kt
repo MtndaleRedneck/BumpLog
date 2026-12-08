@@ -8,7 +8,7 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import androidx.core.content.ContextCompat
 
-/** Notification and overlay buttons. */
+/** Notification buttons. */
 class ActionReceiver : BroadcastReceiver() {
     override fun onReceive(ctx: Context, i: Intent) {
         Prefs.init(ctx)
@@ -29,7 +29,6 @@ class ActionReceiver : BroadcastReceiver() {
         }
         if (id != 0L) {
             Notifier.cancel(ctx, "hit", id.toInt())
-            Notifier.removeOverlay(ctx)
         }
         Live.bump()
     }
