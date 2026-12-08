@@ -71,6 +71,12 @@ object Notifier {
     fun sendTrip(ctx: Context, driveId: Long): PendingIntent =
         PendingIntent.getActivity(ctx, 72, InternalActionActivity.sendTripIntent(ctx, driveId), flags())
 
+    fun discardTrip(ctx: Context, driveId: Long): PendingIntent =
+        PendingIntent.getActivity(ctx, 73, InternalActionActivity.discardTripIntent(ctx, driveId), flags())
+
+    fun undoDiscard(ctx: Context, ids: String): PendingIntent =
+        PendingIntent.getActivity(ctx, 74, InternalActionActivity.undoDiscardIntent(ctx, ids), flags())
+
     fun logIt(ctx: Context, spotId: Long): PendingIntent =
         PendingIntent.getActivity(ctx, 5000 + spotId.toInt(), logItIntent(ctx, spotId), flags())
 
@@ -161,7 +167,20 @@ object Notifier {
             val what = if (toFile == 1) "1 report" else "$toFile reports"
             b.setContentText("$what ready to send. Tap to open one email with " + (if (toFile == 1) "it." else "all of them."))
                 .setContentIntent(sendTrip(ctx, driveId))
+            // Discard straight from the notification, without finding the spot first. Undoable from the notice that follows.
+            b.addAction(0, if (toFile == 1) "Discard report" else "Discard reports", discardTrip(ctx, driveId))
         } else b.setContentText("$hits hits logged. Nothing to send.").setContentIntent(openApp(ctx, 0, "review"))
+        nm.notify(ID_DRIVE_DONE, b.build())
+    }
+
+    /** Replaces the drive-complete notice after a discard: a quiet record with one way back. */
+    fun discarded(ctx: Context, count: Int, ids: String) {
+        val nm = ctx.getSystemService(NotificationManager::class.java)
+        val b = NotificationCompat.Builder(ctx, CH_ALERT).setSmallIcon(R.drawable.ic_stat)
+            .setContentTitle(if (count == 1) "Report discarded" else "$count reports discarded")
+            .setContentText("It won't be sent.")
+            .setAutoCancel(true).setContentIntent(openApp(ctx, 0, "review"))
+        b.addAction(0, "Undo", undoDiscard(ctx, ids))
         nm.notify(ID_DRIVE_DONE, b.build())
     }
 

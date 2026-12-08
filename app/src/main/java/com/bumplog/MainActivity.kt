@@ -388,6 +388,7 @@ class MainActivity : ComponentActivity() {
                     // Same ordering as "Yes, sent": the dismissal lands on the Db queue first, then the pending question clears.
                     DbQ.run(this@MainActivity, work = { db -> ids.forEach { db.cancelReport(it) } }) {
                         PendingAsk.clearIf(tok)   // only if no newer mail question was set while this write waited
+                        Notifier.cancel(this@MainActivity, Notifier.ID_DRIVE_DONE) // a still-showing "report ready" notice is moot too
                         Live.bump()
                     }
                 }) { Text("Cancel report", color = Color(0xFFFF8A8E)) } },

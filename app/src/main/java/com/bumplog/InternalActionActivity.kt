@@ -48,6 +48,29 @@ class InternalActionActivity : Activity() {
                     }
                 }
             }
+            "discardtrip" -> {
+                val driveId = intent.getLongExtra("drive", 0L)
+                if (driveId != 0L) {
+                    val list = db.tripSpots(driveId)
+                    if (list.isEmpty()) Toast.makeText(this, "Nothing left to discard.", Toast.LENGTH_LONG).show()
+                    else {
+                        val ids = list.joinToString(",") { it.id.toString() }
+                        list.forEach { db.cancelReport(it.id) }
+                        // An unanswered "did the email go out?" question about these spots is moot now.
+                        val q = PendingAsk.current()
+                        if (q.sentFor.split(",").filter { it.isNotBlank() }.all { it in ids.split(",") }) PendingAsk.clearIf(q.gen)
+                        Notifier.discarded(this, list.size, ids)
+                    }
+                } else Notifier.cancel(this, Notifier.ID_DRIVE_DONE)
+            }
+            "undodiscard" -> {
+                val ids = intent.getStringExtra("ids").orEmpty().split(",").mapNotNull { it.toLongOrNull() }
+                if (ids.isNotEmpty()) {
+                    ids.forEach { db.restoreReport(it) }
+                    Toast.makeText(this, if (ids.size == 1) "Report restored. It will send at the end of the drive." else "${ids.size} reports restored.", Toast.LENGTH_LONG).show()
+                }
+                Notifier.cancel(this, Notifier.ID_DRIVE_DONE)
+            }
         }
         Live.bump()
         finish()
@@ -56,5 +79,7 @@ class InternalActionActivity : Activity() {
     companion object {
         fun restartIntent(ctx: Context) = Intent(ctx, InternalActionActivity::class.java).putExtra("do", "restart")
         fun sendTripIntent(ctx: Context, driveId: Long) = Intent(ctx, InternalActionActivity::class.java).putExtra("do", "sendtrip").putExtra("drive", driveId)
+        fun discardTripIntent(ctx: Context, driveId: Long) = Intent(ctx, InternalActionActivity::class.java).putExtra("do", "discardtrip").putExtra("drive", driveId)
+        fun undoDiscardIntent(ctx: Context, ids: String) = Intent(ctx, InternalActionActivity::class.java).putExtra("do", "undodiscard").putExtra("ids", ids)
     }
 }
