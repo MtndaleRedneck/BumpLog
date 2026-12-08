@@ -104,6 +104,20 @@ fun SettingsScreen(tick: Int, scroll: androidx.compose.foundation.ScrollState, a
     val cars = remember { pairedDevices(ctx) }
 
     Column(Modifier.fillMaxSize().pane("Settings").verticalScroll(scroll).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        // Sits at the very top so he can flip the home buttons between the three radius options himself (owner decision).
+        SettingsCard {
+            Txt("Button corners", 18, FontWeight.Bold, modifier = Modifier.asHeading())
+            Spacer(Modifier.height(10.dp))
+            var corners by remember { mutableStateOf(Prefs.buttonCorners) }
+            PillRow(listOf(
+                Triple("Pills", if (corners == "A") PillKind.Fill else PillKind.Outline) { corners = "A"; Prefs.buttonCorners = "A"; Live.bump() },
+                Triple("Mixed", if (corners == "B") PillKind.Fill else PillKind.Outline) { corners = "B"; Prefs.buttonCorners = "B"; Live.bump() },
+                Triple("Soft", if (corners == "C") PillKind.Fill else PillKind.Outline) { corners = "C"; Prefs.buttonCorners = "C"; Live.bump() },
+            ))
+            Spacer(Modifier.height(6.dp))
+            Muted("Corners on the home buttons: Pills 32dp, Mixed 18 and 14dp, Soft 24dp.", 12)
+        }
+
         SettingsCard {
             Txt("Appearance", 18, FontWeight.Bold, modifier = Modifier.asHeading())
             Spacer(Modifier.height(10.dp))
