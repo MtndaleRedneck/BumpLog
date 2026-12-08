@@ -103,10 +103,11 @@ fun SettingsScreen(tick: Int, scroll: androidx.compose.foundation.ScrollState, a
     val voices = remember(Sound.voicesVersion) { Sound.init(ctx); Sound.voices() }
     val cars = remember { pairedDevices(ctx) }
 
-    Column(Modifier.fillMaxSize().pane("Settings").verticalScroll(scroll).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    var showTesting by remember { mutableStateOf(false) }
+    Column(Modifier.fillMaxSize().pane("Settings").verticalScroll(scroll).padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         // Sits at the very top so he can flip the home buttons between the three radius options himself (owner decision).
         SettingsCard {
-            Txt("Button corners", 18, FontWeight.Bold, modifier = Modifier.asHeading())
+            Txt("Button corners", 16, FontWeight.Bold, modifier = Modifier.asHeading())
             Spacer(Modifier.height(10.dp))
             var corners by remember { mutableStateOf(Prefs.buttonCorners) }
             PillRow(listOf(
@@ -119,10 +120,8 @@ fun SettingsScreen(tick: Int, scroll: androidx.compose.foundation.ScrollState, a
         }
 
         SettingsCard {
-            Txt("Appearance", 18, FontWeight.Bold, modifier = Modifier.asHeading())
+            Txt("Accent color", 16, FontWeight.Bold, modifier = Modifier.asHeading())
             Spacer(Modifier.height(10.dp))
-            Txt("Accent", 16, color = p.muted)
-            Spacer(Modifier.height(8.dp))
             val rows = Swatches.chunked(4)   // two rows of four, same as Listen Later
             // Choices are saved as colours, so the order here is free to change. Sage leads the first row.
             rows.forEachIndexed { r, row ->
@@ -142,14 +141,8 @@ fun SettingsScreen(tick: Int, scroll: androidx.compose.foundation.ScrollState, a
                 }
             }
             Spacer(Modifier.height(6.dp))
-            // The whole row toggles (and is one Switch node for TalkBack and the emulator script); the Switch itself is display-only.
-            Row(Modifier.fillMaxWidth().heightIn(min = 48.dp)
-                .toggleable(value = haptics, role = androidx.compose.ui.semantics.Role.Switch, onValueChange = { haptics = it; Prefs.haptics = it }),
-                verticalAlignment = Alignment.CenterVertically) {
-                Txt("Vibrate on press", 15, modifier = Modifier.weight(1f))
-                Switch(haptics, null, colors = SwitchDefaults.colors(checkedTrackColor = p.accent, checkedThumbColor = p.onAccent,
-                    uncheckedTrackColor = p.card2, uncheckedThumbColor = p.muted, uncheckedBorderColor = p.muted))
-            }
+            // The whole row toggles (and is one Switch node for TalkBack and the emulator script); the switch itself is display-only.
+            ToggleRow("Vibrate on press", haptics) { haptics = it; Prefs.haptics = it }
             Spacer(Modifier.height(10.dp))
             Txt("Report icon on home screen", 15)
             Spacer(Modifier.height(8.dp))
@@ -161,22 +154,28 @@ fun SettingsScreen(tick: Int, scroll: androidx.compose.foundation.ScrollState, a
         }
 
         SettingsCard {
-            Row { Txt("Sensitivity", 18, FontWeight.Bold, modifier = Modifier.weight(1f)); Txt("%.2fg".format(cutoff), 18, FontWeight.Bold, p.accent) }
+            Row { Txt("Sensitivity", 16, FontWeight.Bold, modifier = Modifier.weight(1f).asHeading()); Txt("%.2fg".format(cutoff), 16, FontWeight.Bold, p.accent) }
             Slider(cutoff, { cutoff = Math.round(it * 20) / 20f; Prefs.cutoffG = cutoff }, valueRange = 0.3f..1.6f,
                 colors = SliderDefaults.colors(thumbColor = p.accent, activeTrackColor = p.accent, inactiveTrackColor = p.card2))
             Row(Modifier.fillMaxWidth()) { Muted("0.3 more alerts", 12, Modifier.weight(1f)); Muted("0.85 default", 12); Muted("  1.6 fewer", 12) }
             Spacer(Modifier.height(12.dp))
-            Row { Txt("Severe hit level", 16, FontWeight.Bold, modifier = Modifier.weight(1f)); Txt("%.2fg".format(severe), 16, FontWeight.Bold, p.accent) }
+            Row { Txt("Severe hit level", 15, FontWeight.Bold, modifier = Modifier.weight(1f)); Txt("%.2fg".format(severe), 15, FontWeight.Bold, p.accent) }
             Slider(severe, { severe = Math.round(it * 20) / 20f; Prefs.severeG = severe }, valueRange = 0.8f..2.5f,
                 colors = SliderDefaults.colors(thumbColor = p.accent, activeTrackColor = p.accent, inactiveTrackColor = p.card2))
             Muted("Hits above this pop an alert. 1.30 default.", 12)
         }
-        Stepper("Minimum speed", "$minSpeed mph", { minSpeed = (minSpeed - 5).coerceAtLeast(5); Prefs.minSpeedMph = minSpeed }, { minSpeed = (minSpeed + 5).coerceAtMost(60); Prefs.minSpeedMph = minSpeed })
-        Stepper("Turn off when not driving", "$autoOff min", { autoOff = (autoOff - 5).coerceAtLeast(10); Prefs.autoOffMin = autoOff }, { autoOff = (autoOff + 5).coerceAtMost(120); Prefs.autoOffMin = autoOff },
-            note = "Power turns itself off after the phone has been stopped this long, and a notification lets you turn it back on.")
+        SettingsCard {
+            Txt("Driving", 16, FontWeight.Bold, modifier = Modifier.asHeading())
+            Spacer(Modifier.height(10.dp))
+            StepperRow("Minimum speed", "$minSpeed mph", { minSpeed = (minSpeed - 5).coerceAtLeast(5); Prefs.minSpeedMph = minSpeed }, { minSpeed = (minSpeed + 5).coerceAtMost(60); Prefs.minSpeedMph = minSpeed })
+            Spacer(Modifier.height(10.dp))
+            StepperRow("Turn off when not driving", "$autoOff min", { autoOff = (autoOff - 5).coerceAtLeast(10); Prefs.autoOffMin = autoOff }, { autoOff = (autoOff + 5).coerceAtMost(120); Prefs.autoOffMin = autoOff })
+            Spacer(Modifier.height(6.dp))
+            Muted("Power turns off after the phone sits this long; a notification can turn it back on.", 12)
+        }
 
         SettingsCard {
-            Txt("Warnings before a saved spot", 18, FontWeight.Bold)
+            Txt("Warnings before a saved spot", 16, FontWeight.Bold, modifier = Modifier.asHeading())
             Muted("Two stages: a heads-up, then a final chime.", 12)
             Spacer(Modifier.height(10.dp))
             StepperRow("Heads-up distance", "$far ft", { far = (far - 220).coerceAtLeast(660); Prefs.warnFarFt = far }, { far = (far + 220).coerceAtMost(2640); Prefs.warnFarFt = far })
@@ -185,8 +184,8 @@ fun SettingsScreen(tick: Int, scroll: androidx.compose.foundation.ScrollState, a
         }
 
         SettingsCard {
-            Txt("Alerts", 18, FontWeight.Bold)
-            Spacer(Modifier.height(8.dp))
+            Txt("Alerts", 16, FontWeight.Bold, modifier = Modifier.asHeading())
+            Spacer(Modifier.height(10.dp))
             Dropdown("Sound", audio, Sound.modes) { audio = it; Prefs.audioMode = it }
             Spacer(Modifier.height(8.dp))
             // Custom opens Android's own sound picker (no permission). The row shows the picked sound's name.
@@ -201,39 +200,40 @@ fun SettingsScreen(tick: Int, scroll: androidx.compose.foundation.ScrollState, a
             Dropdown("Tone", tone, toneOpts) { picked -> tone = picked; Prefs.tone = picked; if (picked == Sound.CUSTOM) pickTone.launch(Sound.pickToneIntent()) }
             Spacer(Modifier.height(6.dp))
             SmallButton("Play tone", Modifier.fillMaxWidth()) { Sound.previewTone(ctx) }
+            Spacer(Modifier.height(12.dp))
+            // Same minus/plus control as the other time settings. Steps through the same four values the dropdown offered.
+            val hitSteps = listOf("10", "20", "30", "0")
+            val hitIdx = hitSteps.indexOf(hitTimeout).coerceAtLeast(0)
+            StepperRow("Major-hit alert dismisses after", if (hitSteps[hitIdx] == "0") "Never" else "${hitSteps[hitIdx]} sec",
+                { hitTimeout = hitSteps[(hitIdx - 1).coerceAtLeast(0)]; Prefs.hitTimeoutSec = hitTimeout.toInt() },
+                { hitTimeout = hitSteps[(hitIdx + 1).coerceAtMost(hitSteps.lastIndex)]; Prefs.hitTimeoutSec = hitTimeout.toInt() })
+            Spacer(Modifier.height(4.dp))
+            ToggleRow("Lock buttons while moving", lock, "Alerts show no buttons above the minimum speed.") { lock = it; Prefs.lockButtons = it }
             Spacer(Modifier.height(8.dp))
-            Muted("Alerts also pop up as a heads-up notification with Yes / No / Warn buttons.", 12)
+            Muted("Alerts also pop up as a notification with Yes, No, and Warn buttons.", 12)
         }
         Card(Modifier.pressFeel(onPress = { openVoice() }), pad = 16.dp) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
-                    Txt("Voice", 18, FontWeight.Bold)
+                    Txt("Voice", 16, FontWeight.Bold)
                     Muted(when (voice) { "" -> "Phone default"; Sound.CUSTOM -> "My own recordings"; else -> Sound.naturalVoices.firstOrNull { it.first == voice }?.second?.let { "Natural voice: $it" } ?: voices.firstOrNull { it.first == voice }?.second ?: "Phone default" }, 12)
                 }
                 Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = p.text, modifier = Modifier.size(28.dp))
             }
         }
-        // Same minus/plus control as the other time settings. Steps through the same four values the dropdown offered.
-        val hitSteps = listOf("10", "20", "30", "0")
-        val hitIdx = hitSteps.indexOf(hitTimeout).coerceAtLeast(0)
-        Stepper("Major-hit alert dismisses after", if (hitSteps[hitIdx] == "0") "Never" else "${hitSteps[hitIdx]} sec",
-            { hitTimeout = hitSteps[(hitIdx - 1).coerceAtLeast(0)]; Prefs.hitTimeoutSec = hitTimeout.toInt() },
-            { hitTimeout = hitSteps[(hitIdx + 1).coerceAtMost(hitSteps.lastIndex)]; Prefs.hitTimeoutSec = hitTimeout.toInt() })
-        Toggle("Lock buttons while moving", lock, "Alerts show no buttons above the minimum speed") { lock = it; Prefs.lockButtons = it }
-
         SettingsCard {
-            Row(verticalAlignment = Alignment.CenterVertically) { Icon(Icons.Default.Email, null, tint = p.accent); Spacer(Modifier.width(10.dp)); Txt("Assistant", 18, FontWeight.Bold) }
+            Txt("Assistant", 16, FontWeight.Bold, modifier = Modifier.asHeading())
             Spacer(Modifier.height(10.dp))
             Dropdown("Send reports to", assistant, listOf("INSTINCT" to "Instinct", "TAB" to "Tab", "CUSTOM" to "Custom")) {
                 assistant = it; Prefs.assistant = it; address = Prefs.rawActiveAddress
             }
             Spacer(Modifier.height(8.dp))
             AddressField(if (assistant == "CUSTOM") "Email address" else "Your ${if (assistant == "TAB") "Tab" else "Instinct"} address", address) { address = it; Prefs.activeAddress = it }
-            Muted("Saved on this phone only. Pick a preset and it fills in the address you saved for it.", 12)
+            Muted("Saved on this phone only. Picking a preset fills in the address you saved for it.", 12)
         }
         Card(pad = 16.dp) {
-            Txt("Set up your assistant", 18, FontWeight.Bold)
-            Muted("Copy the BumpLog guide to paste into your own AI chat, or send the setup email again. The setup email carries the full guide. After the setup email, your assistant checks with you that it was really you.", 12)
+            Txt("Set up your assistant", 16, FontWeight.Bold, modifier = Modifier.asHeading())
+            Muted("Copy the BumpLog guide into your own AI chat, or send the setup email again - it carries the full guide. After the setup email, your assistant checks that it was really you.", 12)
             Spacer(Modifier.height(8.dp))
             SmallButton("Copy assistant guide", Modifier.fillMaxWidth()) {
                 val cm = ctx.getSystemService(android.content.ClipboardManager::class.java)
@@ -243,14 +243,17 @@ fun SettingsScreen(tick: Int, scroll: androidx.compose.foundation.ScrollState, a
             Spacer(Modifier.height(6.dp))
             SmallButton("Resend setup email", Modifier.fillMaxWidth()) { if (sendSetupMail(ctx)) openSetup() }
         }
-        Toggle("Car Bluetooth prompts", auto, "Offers to start logging when your car connects and to stop when it disconnects. Off by default.") { auto = it; Prefs.autoStart = it }
-        if (auto && cars.isNotEmpty()) Card {
-            Dropdown("Car Bluetooth", car, listOf("" to "Choose your car") + cars) { car = it; Prefs.carAddress = it; Prefs.carName = cars.firstOrNull { c -> c.first == it }?.second ?: "" }
+        SettingsCard {
+            ToggleRow("Car Bluetooth prompts", auto, "Start logging when your car connects, stop when it disconnects. Off by default.") { auto = it; Prefs.autoStart = it }
+            if (auto && cars.isNotEmpty()) {
+                Spacer(Modifier.height(8.dp))
+                Dropdown("Car", car, listOf("" to "Choose your car") + cars) { car = it; Prefs.carAddress = it; Prefs.carName = cars.firstOrNull { c -> c.first == it }?.second ?: "" }
+            }
         }
         Card(Modifier.pressFeel(onPress = { Notifier.openPersistentSettings(ctx) }), pad = 16.dp) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
-                    Txt("Persistent notification", 18, FontWeight.Bold)
+                    Txt("Persistent notification", 16, FontWeight.Bold)
                     Muted("Sits in your notification shade while driving.", 12)
                 }
                 Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = p.text, modifier = Modifier.size(28.dp))
@@ -259,40 +262,46 @@ fun SettingsScreen(tick: Int, scroll: androidx.compose.foundation.ScrollState, a
         // Setup rows only show while something still needs doing; they come back by themselves if a permission or the battery exemption is lost.
         if (!permsOk) Card(Modifier.pressFeel(onPress = { askPerms() }), pad = 16.dp) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Txt("Permissions", 18, FontWeight.Bold, modifier = Modifier.weight(1f))
+                Txt("Permissions", 16, FontWeight.Bold, modifier = Modifier.weight(1f))
                 Txt("Set up", 17, FontWeight.Bold, p.accentText(p.card2))
             }
         }
         if (!batt) Card(Modifier.pressFeel(onPress = { batterySetup(ctx) }), pad = 16.dp) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) { Txt("Battery setup", 18, FontWeight.Bold); Muted("Samsung can stop BumpLog mid-drive. Tap to fix.", 12) }
+                Column(Modifier.weight(1f)) { Txt("Battery setup", 16, FontWeight.Bold); Muted("Samsung can stop BumpLog mid-drive. Tap to fix.", 12) }
                 Txt("Set up", 17, FontWeight.Bold, p.accentText(p.card2))
             }
         }
         BackupCards()
-        Card(pad = 16.dp) {
-            Txt("Testing", 18, FontWeight.Bold)
-            Muted("Fires the real alerts and screens without driving. Test spots are flagged TEST and never count toward your Stats.", 12)
-            Spacer(Modifier.height(8.dp))
-            SmallButton("Simulate a major hit", Modifier.fillMaxWidth()) { Testing.majorHit(ctx); Live.bump() }
-            Spacer(Modifier.height(6.dp))
-            SmallButton("Simulate a warn-ahead alert", Modifier.fillMaxWidth()) { Testing.warnAhead(ctx); Live.bump() }
-            Spacer(Modifier.height(6.dp))
-            SmallButton("Simulate end of trip", Modifier.fillMaxWidth()) { Testing.endOfTrip(ctx); Live.bump() }
-            Spacer(Modifier.height(6.dp))
-            SmallButton("Simulate car connected", Modifier.fillMaxWidth()) { Notifier.carConnected(ctx) }
-            Spacer(Modifier.height(6.dp))
-            SmallButton("Clear test data", Modifier.fillMaxWidth()) {
-                DbQ.run(ctx, work = { it.clearTestData() }) { n -> Live.bump(); toast(ctx, if (n == 0) "No test data." else "Cleared $n test spot(s).") }
+        // Rarely used: tucked behind one tap (owner consolidation call).
+        Card(Modifier.pressFeel(onPress = { showTesting = !showTesting }), pad = 16.dp) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Txt("Testing", 16, FontWeight.Bold, modifier = Modifier.weight(1f))
+                Icon(if (showTesting) Icons.Default.KeyboardArrowUp else Icons.Default.KeyboardArrowDown, null, tint = p.text, modifier = Modifier.size(28.dp))
+            }
+            if (showTesting) {
+                Muted("Fire the real alerts without driving. Test spots are flagged TEST and never count toward Stats.", 12)
+                Spacer(Modifier.height(8.dp))
+                SmallButton("Simulate a major hit", Modifier.fillMaxWidth()) { Testing.majorHit(ctx); Live.bump() }
+                Spacer(Modifier.height(6.dp))
+                SmallButton("Simulate a warn-ahead alert", Modifier.fillMaxWidth()) { Testing.warnAhead(ctx); Live.bump() }
+                Spacer(Modifier.height(6.dp))
+                SmallButton("Simulate end of trip", Modifier.fillMaxWidth()) { Testing.endOfTrip(ctx); Live.bump() }
+                Spacer(Modifier.height(6.dp))
+                SmallButton("Simulate car connected", Modifier.fillMaxWidth()) { Notifier.carConnected(ctx) }
+                Spacer(Modifier.height(6.dp))
+                SmallButton("Clear test data", Modifier.fillMaxWidth()) {
+                    DbQ.run(ctx, work = { it.clearTestData() }) { n -> Live.bump(); toast(ctx, if (n == 0) "No test data." else "Cleared $n test spot(s).") }
+                }
             }
         }
-        Card(Modifier.pressFeel(onPress = { confirmWipe = true }), pad = 16.dp) { Txt("Delete all logged data", 16, color = p.muted) }
+        DestructiveButton("Delete all logged data") { confirmWipe = true }
         // Same locked card design as the other apps: Feedback & bugs, then Updates last.
         Card(Modifier.pressFeel(onPress = openBug), pad = 16.dp) {
-            Txt("Feedback & bugs", 18, FontWeight.Bold)
+            Txt("Feedback & bugs", 16, FontWeight.Bold, modifier = Modifier.asHeading())
             Spacer(Modifier.height(6.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Txt("Send feedback, report a bug, or suggest a feature", 16, FontWeight.Medium, modifier = Modifier.weight(1f))
+                Txt("Send feedback, report a bug, or suggest a feature", 14, FontWeight.SemiBold, modifier = Modifier.weight(1f))
                 Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = p.text, modifier = Modifier.size(28.dp))
             }
         }
@@ -306,7 +315,7 @@ fun SettingsScreen(tick: Int, scroll: androidx.compose.foundation.ScrollState, a
             var resultSeq by remember { mutableStateOf(0) }
             val scope = rememberCoroutineScope()
             LaunchedEffect(resultSeq) { if (result == "You're up to date.") { kotlinx.coroutines.delay(5000); result = "" } }
-            Box(Modifier.fillMaxWidth().heightIn(min = 52.dp).pressFeel(!checking) {
+            Box(Modifier.fillMaxWidth().heightIn(min = 48.dp).pressFeel(!checking) {
                     checking = true
                     result = ""; resultSeq++
                     scope.launch {
@@ -327,8 +336,8 @@ fun SettingsScreen(tick: Int, scroll: androidx.compose.foundation.ScrollState, a
                             else -> onCheckUpdates(info)
                         }
                     }
-                }.clip(RoundedCornerShape(26.dp)).background(p.accentGradient), contentAlignment = Alignment.Center) {
-                Txt(if (checking) "Checking..." else "Check for updates", 16, FontWeight.Bold, p.onAccent)
+                }.clip(RoundedCornerShape(14.dp)).background(p.accentGradient), contentAlignment = Alignment.Center) {
+                Txt(if (checking) "Checking..." else "Check for updates", 15, FontWeight.SemiBold, p.onAccent)
             }
             if (result.isNotEmpty() && result != "You're up to date.") {
                 Spacer(Modifier.height(8.dp))
@@ -477,14 +486,14 @@ private fun BackupCards() {
         }
     }
     Card(pad = 16.dp) {
-        Txt("Backup", 18, FontWeight.Bold)
-        Muted("One file with your reports, damage records, photos, voice recordings, and settings. Restore it after a reinstall to get everything back.", 12)
+        Txt("Backup", 16, FontWeight.Bold, modifier = Modifier.asHeading())
+        Muted("Your reports, damage records, photos, voice recordings, and settings in one file. Restore after a reinstall to get everything back.", 12)
         Spacer(Modifier.height(10.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             SmallButton("Save to device", Modifier.weight(1f)) { saveZip.launch(Backup.fileName("zip")) }
             SmallButton("Share", Modifier.weight(1f)) { runIo(ctx) { ctx.startActivity(Backup.shareIntent(ctx).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); "" } }
         }
-        Spacer(Modifier.height(8.dp))
+        Spacer(Modifier.height(6.dp))
         SmallButton("Restore from backup", Modifier.fillMaxWidth()) { restore.launch(arrayOf("application/zip", "application/x-zip-compressed", "text/*", "application/octet-stream")) }
         Spacer(Modifier.height(10.dp))
         var folderSet by remember { mutableStateOf(Prefs.backupFolder.isNotBlank()) }
@@ -506,14 +515,15 @@ private fun BackupCards() {
             if (!folderSet) "Auto backup: off"
             else if (Prefs.lastBackupTs > 0) "Last auto backup: " + java.text.SimpleDateFormat("MMM d", java.util.Locale.US).format(java.util.Date(Prefs.lastBackupTs))
             else "Auto backup: on - no backup saved yet", 12)
-    }
-    Card(pad = 16.dp) {
-        Txt("Spreadsheet CSV", 18, FontWeight.Bold)
-        Muted("Hits, spots, and damage records for a spreadsheet. Photo file names are listed, the photos are in the backup file. Restore reads this too.", 12)
+        // The spreadsheet export lives inside Backup now (owner consolidation); the buttons name the format to tell them apart.
         Spacer(Modifier.height(10.dp))
+        Txt("Spreadsheet CSV", 15, FontWeight.Bold)
+        Spacer(Modifier.height(2.dp))
+        Muted("Hits, spots, and damage records for a spreadsheet. Photos stay in the backup file. Restore reads this too.", 12)
+        Spacer(Modifier.height(8.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            SmallButton("Save to device", Modifier.weight(1f)) { saveCsv.launch("BumpLog-export.csv") }
-            SmallButton("Share", Modifier.weight(1f)) { ctx.startActivity(Reports.csv(ctx).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+            SmallButton("Save CSV", Modifier.weight(1f)) { saveCsv.launch("BumpLog-export.csv") }
+            SmallButton("Share CSV", Modifier.weight(1f)) { ctx.startActivity(Reports.csv(ctx).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
         }
     }
 }

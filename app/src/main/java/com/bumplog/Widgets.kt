@@ -31,6 +31,7 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
@@ -58,6 +59,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.paneTitle
@@ -184,10 +186,10 @@ fun SmallButton(label: String, modifier: Modifier = Modifier, outline: Boolean =
     val p = LocalPal.current
     // Standard action buttons: 14dp corners (Design Language).
     val shape = RoundedCornerShape(14.dp)
-    Box(modifier.heightIn(min = 52.dp).pressFeel(onPress = onClick).clip(shape).let { if (outline) it.background(p.card2) else it.background(p.accentGradient) }
+    Box(modifier.heightIn(min = 48.dp).pressFeel(onPress = onClick).clip(shape).let { if (outline) it.background(p.tileGradient) else it.background(p.accentGradient) }
         .let { if (outline) it.border(BorderStroke(2.dp, p.accent), shape) else it },
         contentAlignment = Alignment.Center) {
-        Txt(label, 16, FontWeight.Bold, if (outline) p.text else p.onAccent)
+        Txt(label, 15, FontWeight.SemiBold, if (outline) p.text else p.onAccent)
     }
 }
 
@@ -214,13 +216,30 @@ fun Chip(label: String, color: Color = LocalPal.current.accent) {
 
 @Composable
 fun Toggle(label: String, checked: Boolean, sub: String? = null, onChange: (Boolean) -> Unit) {
+    Card(pad = 16.dp) { ToggleRow(label, checked, sub, onChange) }
+}
+
+/** A switch row that sits inside a card: label and caption on the left, the pill switch on the right. */
+@Composable
+fun ToggleRow(label: String, checked: Boolean, sub: String? = null, onChange: (Boolean) -> Unit) {
+    Row(Modifier.fillMaxWidth().heightIn(min = 48.dp)
+        .toggleable(value = checked, role = androidx.compose.ui.semantics.Role.Switch, onValueChange = onChange),
+        verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f)) { Txt(label, 15); if (sub != null) Muted(sub, 12) }
+        Spacer(Modifier.width(10.dp))
+        PillSwitch(checked)
+    }
+}
+
+/** The family pill switch (Design Language): 52x32dp, 24dp thumb, accent ombre track when on, TrackGray when off.
+ *  Display-only: the row around it owns the toggle and the TalkBack node. */
+@Composable
+fun PillSwitch(checked: Boolean, modifier: Modifier = Modifier) {
     val p = LocalPal.current
-    Card(pad = 16.dp) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) { Txt(label, 17, FontWeight.Bold); if (sub != null) Muted(sub, 12) }
-            Switch(checked, onChange, colors = SwitchDefaults.colors(checkedTrackColor = p.accent, checkedThumbColor = p.onAccent,
-                uncheckedTrackColor = p.card2, uncheckedThumbColor = p.muted, uncheckedBorderColor = p.muted))
-        }
+    Box(modifier.size(52.dp, 32.dp).clip(RoundedCornerShape(16.dp))
+        .let { if (checked) it.background(p.accentGradient) else it.background(Color(0xFF4A4A52)) }) {
+        Box(Modifier.align(if (checked) Alignment.CenterEnd else Alignment.CenterStart).padding(4.dp)
+            .size(24.dp).clip(CircleShape).background(if (checked) Color(0xFF1B1B1E) else Color(0xFFF5F5F7)))
     }
 }
 
@@ -231,10 +250,10 @@ fun Dropdown(label: String, selected: String, options: List<Pair<String, String>
     var open by remember { mutableStateOf(false) }
     val shown = options.firstOrNull { it.first == selected }?.second ?: selected
     Box(modifier) {
-        Row(Modifier.fillMaxWidth().pressFeel(onPress = { open = true }).clip(RoundedCornerShape(14.dp)).background(p.card2).padding(14.dp),
+        Row(Modifier.fillMaxWidth().pressFeel(onPress = { open = true }).clip(RoundedCornerShape(14.dp)).background(p.tileGradient).padding(14.dp),
             verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) { if (label.isNotBlank()) Muted(label, 11); Txt(shown, 16, FontWeight.Medium) }
-            Muted("v", 14)
+            Column(Modifier.weight(1f)) { if (label.isNotBlank()) Muted(label, 11); Txt(shown, 15, FontWeight.Medium) }
+            Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = p.text, modifier = Modifier.size(28.dp).graphicsLayer(rotationZ = 90f))
         }
         DropdownMenu(open, { open = false }, modifier = Modifier.background(p.card2)) {
             options.forEach { (k, v) ->
@@ -249,10 +268,10 @@ fun Dropdown(label: String, selected: String, options: List<Pair<String, String>
 fun StepperRow(label: String, value: String, onMinus: () -> Unit, onPlus: () -> Unit) {
     val p = LocalPal.current
     Row(verticalAlignment = Alignment.CenterVertically) {
-        Txt(label, 17, FontWeight.Bold, modifier = Modifier.weight(1f))
-        Box(Modifier.size(48.dp).pressFeel(onPress = onMinus).clip(RoundedCornerShape(12.dp)).background(p.card2), contentAlignment = Alignment.Center) { Txt("-", 22, FontWeight.Bold, p.accent) }
-        Txt(value, 17, FontWeight.Bold, modifier = Modifier.padding(horizontal = 12.dp))
-        Box(Modifier.size(48.dp).pressFeel(onPress = onPlus).clip(RoundedCornerShape(12.dp)).background(p.card2), contentAlignment = Alignment.Center) { Txt("+", 22, FontWeight.Bold, p.accent) }
+        Txt(label, 15, modifier = Modifier.weight(1f))
+        Box(Modifier.size(48.dp).pressFeel(onPress = onMinus).clip(RoundedCornerShape(12.dp)).background(p.tileGradient), contentAlignment = Alignment.Center) { Txt("-", 22, FontWeight.Bold, p.accent) }
+        Txt(value, 15, FontWeight.SemiBold, modifier = Modifier.padding(horizontal = 12.dp))
+        Box(Modifier.size(48.dp).pressFeel(onPress = onPlus).clip(RoundedCornerShape(12.dp)).background(p.tileGradient), contentAlignment = Alignment.Center) { Txt("+", 22, FontWeight.Bold, p.accent) }
     }
 }
 
@@ -314,12 +333,12 @@ private fun dangerColor(dark: Boolean) = if (dark) Color(0xFFE57373) else Color(
 @Composable
 fun PillButton(label: String, kind: PillKind, modifier: Modifier = Modifier, onClick: () -> Unit) {
     val p = LocalPal.current
-    val shape = RoundedCornerShape(24.dp)
+    val shape = RoundedCornerShape(14.dp)
     val red = dangerColor(p.dark)
     val m = modifier.heightIn(min = 48.dp).pressFeel(onPress = onClick).clip(shape)
         .let {
             when (kind) {
-                PillKind.Fill -> it.background(p.accent)
+                PillKind.Fill -> it.background(p.accentGradient)
                 PillKind.Outline -> it.background(p.card2).border(BorderStroke(2.dp, p.accent), shape)
                 PillKind.Danger -> it.background(p.card2).border(BorderStroke(2.dp, red), shape)
             }
