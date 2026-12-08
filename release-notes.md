@@ -1,3 +1,15 @@
+BumpLog 1.21.2
+
+December 8, 2026. Mark spots yourself, pick your own alert sound, and a tidier Home screen.
+
+Changed:
+- New "Mark a spot myself" button on Home: pin a spot the phone did not feel, like a pothole you avoided. Marked spots show a Manual label, and reports say no impact was recorded.
+- Cancel a report before it is emailed, and undo a cancel.
+- Pick any sound on your phone as the alert sound; Chime stays the fallback.
+- Home screen: the report button is full width, with damage report and mark buttons side by side under it.
+- A notification now tells you when a hit was discarded as too shaky to count.
+- Settings polish, including a corner-roundness picker and matching dropdown arrows.
+
 BumpLog 1.21.1
 
 December 4, 2026. The full icon is back.
