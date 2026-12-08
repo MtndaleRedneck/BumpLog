@@ -260,20 +260,38 @@ fun HomeScreen(live: LiveState, openSpot: (Long) -> Unit, openDamage: () -> Unit
             Tile(homeHardestHitLabel(live.running), "%.2f".format(live.hardestHitG), "g", Modifier.weight(1f))
         }
         Box(Modifier.padding(top = extraAct)) { Column {
-            ActionButtonPair("Report last hit", { ReportMark(p.onAccent) }, {
+            // Owner layout: Report last hit full width on its own row; the damage report and the manual mark split the row below.
+            Column(Modifier.fillMaxWidth().heightIn(min = 76.dp).pressFeel(onPress = {
                 DbQ.runOnce(ctx, reportBusy, work = { it.reportableSpots(1).firstOrNull() }) { s -> reportBusy.value = false; if (s == null) toast(ctx, "No hits logged yet.") else openSpot(s.id) }
-            }, "File a damage report", openDamage)
+            }).clip(RoundedCornerShape(18.dp)).background(p.accentGradient).padding(horizontal = 12.dp, vertical = 8.dp),
+                horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+                ReportMark(p.onAccent)
+                Txt("Report last hit", 17, FontWeight.Bold, p.onAccent, align = androidx.compose.ui.text.style.TextAlign.Center)
+            }
             Spacer(Modifier.height(12.dp))
-            // Pin a spot the phone did not feel (a pothole he avoided): same log form as a detected hit, labeled manual.
-            SmallButton("Mark a spot myself", Modifier.fillMaxWidth()) {
-                val st = Live.state.value
-                val fresh = st.fixTs > 0 && System.currentTimeMillis() - st.fixTs < 10_000
-                if (!st.running || st.paused || !st.gps || !fresh) toast(ctx, "Marking needs logging on and a GPS fix.")
-                else DbQ.runOnce(ctx, markBusy, work = { db ->
-                    db.recordHit(Hit(0, 0, st.driveId, System.currentTimeMillis(), st.lat, st.lon, st.heading, st.speedMph, 0f, 0, 0, DefectType.POTHOLE), DefectType.POTHOLE, manual = true).id
-                }) { id ->
-                    markBusy.value = false; Live.bump()
-                    ctx.startActivity(Intent(ctx, LogItActivity::class.java).putExtra("spot", id))
+            Row(Modifier.fillMaxWidth().height(androidx.compose.foundation.layout.IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                // The two half-width buttons are standard actions: 14dp corners, outlined, same 76dp height as the primary above.
+                Column(Modifier.weight(1f).fillMaxHeight().heightIn(min = 76.dp).pressFeel(onPress = openDamage)
+                    .clip(RoundedCornerShape(14.dp)).background(p.card2).border(androidx.compose.foundation.BorderStroke(2.dp, p.accent), RoundedCornerShape(14.dp))
+                    .padding(horizontal = 12.dp, vertical = 8.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+                    Txt("File a damage report", 17, FontWeight.Bold, p.text, align = androidx.compose.ui.text.style.TextAlign.Center)
+                }
+                // Pin a spot the phone did not feel (a pothole he avoided): same log form as a detected hit, labeled manual.
+                Column(Modifier.weight(1f).fillMaxHeight().heightIn(min = 76.dp).pressFeel(onPress = {
+                    val st = Live.state.value
+                    val fresh = st.fixTs > 0 && System.currentTimeMillis() - st.fixTs < 10_000
+                    if (!st.running || st.paused || !st.gps || !fresh) toast(ctx, "Marking needs logging on and a GPS fix.")
+                    else DbQ.runOnce(ctx, markBusy, work = { db ->
+                        db.recordHit(Hit(0, 0, st.driveId, System.currentTimeMillis(), st.lat, st.lon, st.heading, st.speedMph, 0f, 0, 0, DefectType.POTHOLE), DefectType.POTHOLE, manual = true).id
+                    }) { id ->
+                        markBusy.value = false; Live.bump()
+                        ctx.startActivity(Intent(ctx, LogItActivity::class.java).putExtra("spot", id))
+                    }
+                }).clip(RoundedCornerShape(14.dp)).background(p.card2).border(androidx.compose.foundation.BorderStroke(2.dp, p.accent), RoundedCornerShape(14.dp))
+                    .padding(horizontal = 12.dp, vertical = 8.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+                    Txt("Mark a spot myself", 17, FontWeight.Bold, p.text, align = androidx.compose.ui.text.style.TextAlign.Center)
                 }
             }
         } }
