@@ -48,7 +48,7 @@ object Sound {
         }
     }
 
-    val tones = listOf("CHIME" to "Chime", "BEEP" to "Beep")
+    val tones = listOf("CHIME" to "Chime", "BEEP" to "Beep", CUSTOM to "Custom\u2026")
     val modes = listOf("BOTH" to "Tone and voice", "TONE" to "Tone only", "VOICE" to "Voice only", "OFF" to "Off")
 
     fun init(ctx: Context) {
@@ -243,8 +243,8 @@ object Sound {
         if (mode == "BOTH" || mode == "TONE") tone(ctx, urgent)
         if (mode == "BOTH" || mode == "VOICE") {
             init(ctx)
-            // The voice starts once the tone has had its moment: Chime rings 2.5 s, the beep is short.
-            val delay = if (mode != "BOTH") 0L else if (Prefs.tone == "CHIME") 1500L else 700L
+            // The voice starts once the tone has had its moment: Chime and a custom sound ring up to 2.5 s, the beep is short.
+            val delay = if (mode != "BOTH") 0L else if (Prefs.tone == "BEEP") 700L else 1500L
             main.postDelayed({
                 val played = (Prefs.voice == CUSTOM && playClip(ctx, key, finish)) || playNatural(ctx, Prefs.voice, key, finish)
                 if (!played && !speak(phrase, finish)) finish()
@@ -278,8 +278,33 @@ object Sound {
     private fun tone(ctx: Context, urgent: Boolean) {
         when (Prefs.tone) {
             "BEEP" -> beep(400)
+            // A custom sound he picked in the system picker; if it is gone or will not play, Chime stands in.
+            CUSTOM -> { if (!ringUri(ctx)) ring(ctx, RingtoneManager.TYPE_NOTIFICATION) }
             else -> ring(ctx, RingtoneManager.TYPE_NOTIFICATION) // Chime: the phone's notification sound
         }
+    }
+
+    /** The intent for Android's own sound picker, pre-selected with the sound he already picked. No permission needed. */
+    fun pickToneIntent(): Intent = Intent(RingtoneManager.ACTION_RINGTONE_PICKER)
+        .putExtra(RingtoneManager.EXTRA_RINGTONE_TYPE, RingtoneManager.TYPE_NOTIFICATION)
+        .putExtra(RingtoneManager.EXTRA_RINGTONE_TITLE, "Pick an alert sound")
+        .let { i -> Prefs.toneCustomUri.takeIf { it.isNotBlank() }?.let { i.putExtra(RingtoneManager.EXTRA_RINGTONE_EXISTING_URI, android.net.Uri.parse(it)) } ?: i }
+
+    /** The display name of the saved custom sound, or "" when there is none or it cannot be read. */
+    fun customToneTitle(ctx: Context): String = try {
+        Prefs.toneCustomUri.takeIf { it.isNotBlank() }?.let { RingtoneManager.getRingtone(ctx.applicationContext, android.net.Uri.parse(it))?.getTitle(ctx) } ?: ""
+    } catch (e: Exception) { "" }
+
+    /** Plays the saved custom sound through the same navigation-guidance channel. False when missing or unplayable. */
+    private fun ringUri(ctx: Context): Boolean {
+        val uri = Prefs.toneCustomUri.takeIf { it.isNotBlank() }?.let { android.net.Uri.parse(it) } ?: return false
+        return try {
+            val r = RingtoneManager.getRingtone(ctx.applicationContext, uri) ?: return false
+            r.audioAttributes = attrs
+            r.play()
+            main.postDelayed({ try { r.stop() } catch (e: Exception) { } }, 2500)
+            true
+        } catch (e: Exception) { false } // a sound from another app can lose its read grant; Chime takes over
     }
 
     /** A short sine beep through the same navigation-guidance channel as the other alerts. */

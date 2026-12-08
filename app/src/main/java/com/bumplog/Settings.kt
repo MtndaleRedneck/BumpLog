@@ -84,6 +84,7 @@ fun SettingsScreen(tick: Int, scroll: androidx.compose.foundation.ScrollState, a
     var near by remember { mutableStateOf(Prefs.warnNearFt) }
     var audio by remember { mutableStateOf(Prefs.audioMode) }
     var tone by remember { mutableStateOf(Prefs.tone) }
+    var toneTitle by remember { mutableStateOf(Prefs.toneCustomTitle) }
     var voice by remember { mutableStateOf(Prefs.voice) }
     var lock by remember { mutableStateOf(Prefs.lockButtons) }
     var hitTimeout by remember { mutableStateOf(Prefs.hitTimeoutSec.toString()) }
@@ -174,7 +175,16 @@ fun SettingsScreen(tick: Int, scroll: androidx.compose.foundation.ScrollState, a
             Spacer(Modifier.height(8.dp))
             Dropdown("Sound", audio, Sound.modes) { audio = it; Prefs.audioMode = it }
             Spacer(Modifier.height(8.dp))
-            Dropdown("Tone", tone, Sound.tones) { tone = it; Prefs.tone = it }
+            // Custom opens Android's own sound picker (no permission). The row shows the picked sound's name.
+            val pickTone = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.StartActivityForResult()) { res ->
+                val uri = res.data?.let { androidx.core.content.IntentCompat.getParcelableExtra(it, android.media.RingtoneManager.EXTRA_RINGTONE_PICKED_URI, Uri::class.java) }
+                if (uri != null) {
+                    try { ctx.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION) } catch (e: Exception) { }
+                    Prefs.toneCustomUri = uri.toString(); Prefs.toneCustomTitle = Sound.customToneTitle(ctx); toneTitle = Prefs.toneCustomTitle
+                }
+            }
+            val toneOpts = Sound.tones.map { (k, v) -> if (k == Sound.CUSTOM && toneTitle.isNotBlank()) k to "Custom: $toneTitle" else k to v }
+            Dropdown("Tone", tone, toneOpts) { picked -> tone = picked; Prefs.tone = picked; if (picked == Sound.CUSTOM) pickTone.launch(Sound.pickToneIntent()) }
             Spacer(Modifier.height(6.dp))
             SmallButton("Play tone", Modifier.fillMaxWidth()) { Sound.previewTone(ctx) }
             Spacer(Modifier.height(8.dp))
