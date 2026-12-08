@@ -230,6 +230,10 @@ class Db private constructor(ctx: Context) : SQLiteOpenHelper(ctx, "spotter.db",
     }
 
     fun setReview(id: Long, review: String) = update(id, "review" to review)
+    /** Cancels a report before any email goes out: the spot stays on the phone as dismissed and is never mailed. */
+    @Synchronized fun cancelReport(id: Long) = update(id, "review" to "DISMISSED", "warn" to 0)
+    /** Undo of a cancel: the report is queued to send again. */
+    @Synchronized fun restoreReport(id: Long) = update(id, "review" to "CONFIRMED")
     fun setWarn(id: Long, warn: Boolean) = update(id, "warn" to warn)
     fun setType(id: Long, t: DefectType) = update(id, "type" to t.name, "type_user" to true)
     fun setAddress(id: Long, a: String) = update(id, "address" to a)
