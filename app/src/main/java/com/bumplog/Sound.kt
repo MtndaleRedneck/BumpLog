@@ -48,7 +48,7 @@ object Sound {
         }
     }
 
-    val tones = listOf("CHIME" to "Chime", "ALARM" to "Alarm", "BEEP" to "Beep", "DOUBLE" to "Double beep")
+    val tones = listOf("CHIME" to "Chime", "BEEP" to "Beep")
     val modes = listOf("BOTH" to "Tone and voice", "TONE" to "Tone only", "VOICE" to "Voice only", "OFF" to "Off")
 
     fun init(ctx: Context) {
@@ -243,8 +243,8 @@ object Sound {
         if (mode == "BOTH" || mode == "TONE") tone(ctx, urgent)
         if (mode == "BOTH" || mode == "VOICE") {
             init(ctx)
-            // The voice starts once the tone has had its moment: Chime and Alarm ring 2.5 s, the beeps are short.
-            val delay = if (mode != "BOTH") 0L else if (Prefs.tone == "CHIME" || Prefs.tone == "ALARM") 1500L else 700L
+            // The voice starts once the tone has had its moment: Chime rings 2.5 s, the beep is short.
+            val delay = if (mode != "BOTH") 0L else if (Prefs.tone == "CHIME") 1500L else 700L
             main.postDelayed({
                 val played = (Prefs.voice == CUSTOM && playClip(ctx, key, finish)) || playNatural(ctx, Prefs.voice, key, finish)
                 if (!played && !speak(phrase, finish)) finish()
@@ -278,24 +278,18 @@ object Sound {
     private fun tone(ctx: Context, urgent: Boolean) {
         when (Prefs.tone) {
             "BEEP" -> beep(400)
-            "DOUBLE" -> beep(200, second = true)
-            "ALARM" -> ring(ctx, RingtoneManager.TYPE_ALARM)
-            else -> ring(ctx, RingtoneManager.TYPE_NOTIFICATION)
+            else -> ring(ctx, RingtoneManager.TYPE_NOTIFICATION) // Chime: the phone's notification sound
         }
     }
 
-    /** One or two short sine beeps through the same navigation-guidance channel as the other alerts. */
-    private fun beep(ms: Int, second: Boolean = false) {
+    /** A short sine beep through the same navigation-guidance channel as the other alerts. */
+    private fun beep(ms: Int) {
         try {
             val rate = 22050
-            val gapMs = if (second) 100 else 0
-            val total = ms + gapMs + (if (second) ms else 0)
-            val n = rate * total / 1000
+            val n = rate * ms / 1000
             val buf = ShortArray(n)
             for (i in 0 until n) {
-                val tMs = i * 1000L / rate
-                val on = tMs < ms || (second && tMs >= ms + gapMs)
-                buf[i] = if (on) (sin(2 * Math.PI * 880.0 * i / rate) * Short.MAX_VALUE * 0.6).toInt().toShort() else 0
+                buf[i] = (sin(2 * Math.PI * 880.0 * i / rate) * Short.MAX_VALUE * 0.6).toInt().toShort()
             }
             val track = AudioTrack.Builder()
                 .setAudioAttributes(attrs)
@@ -305,7 +299,7 @@ object Sound {
                 .build()
             track.write(buf, 0, n)
             track.play()
-            main.postDelayed({ try { track.stop(); track.release() } catch (e: Exception) { } }, total + 300L)
+            main.postDelayed({ try { track.stop(); track.release() } catch (e: Exception) { } }, ms + 300L)
         } catch (e: Exception) { }
     }
 
