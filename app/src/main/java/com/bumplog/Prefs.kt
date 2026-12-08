@@ -205,7 +205,6 @@ object Prefs {
     var audioMode: String get() = s("audio_mode", "BOTH"); set(v) = sp.edit().putString("audio_mode", v).apply()
     var tone: String get() = s("tone", "CHIME"); set(v) = sp.edit().putString("tone", v).apply()
     var voice: String get() = s("voice", ""); set(v) = sp.edit().putString("voice", v).apply()
-    var overlay: Boolean get() = b("overlay", false); set(v) = sp.edit().putBoolean("overlay", v).apply()
     /** Seconds before a major-hit alert dismisses itself: 10, 20, 30, or 0 for never. Default 20. */
     private fun b2(k: String, d: Int) = sp.getInt(k, d)
     var hitTimeoutSec: Int

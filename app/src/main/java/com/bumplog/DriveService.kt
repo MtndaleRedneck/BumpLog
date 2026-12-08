@@ -307,7 +307,8 @@ class DriveService : Service(), SensorEventListener, LocationListener {
         val sp = mph(l)
         passengerTick(sp)
         val prev = Live.state.value
-        Live.update { it.copy(speedMph = sp, gps = true, gpsLost = false) }
+        Live.update { it.copy(speedMph = sp, gps = true, gpsLost = false,
+            lat = l.latitude, lon = l.longitude, heading = if (l.hasBearing()) l.bearing.toDouble() else -1.0, fixTs = lastFixMs) }
         lastSpeedMph = sp
         if (sp > STANDSTILL_MPH) { lastMoveMs = lastFixMs; lastDrivingMs = lastFixMs }
         if (autoOffDue(lastDrivingMs, lastFixMs, Prefs.autoOffMin)) { autoOff(); return }
@@ -435,7 +436,6 @@ class DriveService : Service(), SensorEventListener, LocationListener {
         Prefs.passenger = false // the next drive starts un-paused, however it is started
         Live.update { it.copy(running = false, paused = false, speedMph = 0f, gps = false, gpsLost = false, driveId = driveId, tick = it.tick + 1) }
         ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
-        Notifier.removeOverlay(this)
         if (hits > 0 || toFile > 0) Notifier.driveDone(this, hits, toFile, driveId)
         val dq = db.queuedDamages().size
         if (dq > 0) Notifier.damageWaiting(this, dq)

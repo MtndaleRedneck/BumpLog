@@ -167,7 +167,9 @@ fun ReportMark(tint: Color, modifier: Modifier = Modifier) {
 fun BigButton(label: String, icon: ImageVector? = null, filled: Boolean = true, modifier: Modifier = Modifier, enabled: Boolean = true,
               iconContent: (@Composable () -> Unit)? = null, onClick: () -> Unit) {
     val p = LocalPal.current
-    val shape = RoundedCornerShape(32.dp)
+    // Main primary buttons: 18dp corners (Design Language), whatever the height. BumpLog's primaries stay
+    // bigger than the standard 48dp button (owner decision); only the radius follows the shared look.
+    val shape = RoundedCornerShape(18.dp)
     val m = modifier.fillMaxWidth().heightIn(min = 60.dp).pressFeel(enabled, onPress = onClick).clip(shape)
         .let { if (filled) { if (enabled) it.background(p.accentGradient) else it.background(p.card2) } else it.background(p.card2).border(BorderStroke(2.dp, p.accent), shape) }
     Row(m, horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
@@ -180,11 +182,26 @@ fun BigButton(label: String, icon: ImageVector? = null, filled: Boolean = true, 
 @Composable
 fun SmallButton(label: String, modifier: Modifier = Modifier, outline: Boolean = true, onClick: () -> Unit) {
     val p = LocalPal.current
-    val shape = RoundedCornerShape(26.dp)
+    // Standard action buttons: 14dp corners (Design Language).
+    val shape = RoundedCornerShape(14.dp)
     Box(modifier.heightIn(min = 52.dp).pressFeel(onPress = onClick).clip(shape).let { if (outline) it.background(p.card2) else it.background(p.accentGradient) }
         .let { if (outline) it.border(BorderStroke(2.dp, p.accent), shape) else it },
         contentAlignment = Alignment.Center) {
         Txt(label, 16, FontWeight.Bold, if (outline) p.text else p.onAccent)
+    }
+}
+
+/**
+ * Destructive action, Design Language style: a full-width raised dark tile with readable light-red
+ * bold text, never a solid red block. 48dp minimum height, 14dp corners.
+ */
+@Composable
+fun DestructiveButton(label: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    val p = LocalPal.current
+    val shape = RoundedCornerShape(14.dp)
+    Box(modifier.fillMaxWidth().heightIn(min = 48.dp).pressFeel(onPress = onClick).clip(shape).background(p.tileGradient),
+        contentAlignment = Alignment.Center) {
+        Txt(label, 16, FontWeight.Bold, Color(0xFFFF8A8E))
     }
 }
 
@@ -415,7 +432,8 @@ fun ActionButtonPair(primaryLabel: String, primaryIcon: @Composable () -> Unit, 
             }
         } else {
             val p = LocalPal.current
-            val shape = RoundedCornerShape(32.dp)
+            // The side-by-side pair is the main primary CTA: 18dp corners like BigButton.
+            val shape = RoundedCornerShape(18.dp)
             Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 Column(Modifier.weight(1f).fillMaxHeight().heightIn(min = 76.dp).pressFeel(onPress = onPrimary).clip(shape).background(p.accentGradient)
                     .padding(horizontal = 12.dp, vertical = 8.dp),

@@ -28,4 +28,11 @@ class TripReportPolicyTest {
         assertFalse(TripReportPolicy.canSendNow(spot.copy(review = "PENDING"), false, 10))
         assertFalse(TripReportPolicy.canSendNow(spot.copy(reportStatus = "SENT"), false, 10))
     }
+    @Test fun cancelOnlyBeforeAnyEmailGoesOut() {
+        assertTrue(TripReportPolicy.canCancel(spot))
+        assertFalse(TripReportPolicy.canCancel(spot.copy(review = "PENDING")))
+        assertFalse(TripReportPolicy.canCancel(spot.copy(review = "DISMISSED")))
+        assertFalse(TripReportPolicy.canCancel(spot.copy(review = "FIXED")))
+        assertFalse(TripReportPolicy.canCancel(spot.copy(reportStatus = "SENT")))
+    }
 }

@@ -8,4 +8,7 @@ object TripReportPolicy {
     fun canSendNow(spot: Spot, running: Boolean, activeDriveId: Long): Boolean =
         spot.review == "CONFIRMED" && spot.reportStatus == "NONE" &&
             !(running && spot.driveId == activeDriveId)
+
+    /** A confirmed report that no email has gone out for can still be canceled; a sent one cannot (the city may already know). */
+    fun canCancel(spot: Spot): Boolean = spot.review == "CONFIRMED" && spot.reportStatus == "NONE"
 }

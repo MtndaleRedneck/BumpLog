@@ -16,6 +16,11 @@ data class LiveState(
     val tick: Int = 0,          // bumps when the database changes, so screens reload
     val driveId: Long = 0,
     val wave: FloatArray = FloatArray(0),
+    /** Last GPS fix, for the Home "Mark a spot" button: where and when. fixTs 0 = no fix yet. */
+    val lat: Double = 0.0,
+    val lon: Double = 0.0,
+    val heading: Double = -1.0,
+    val fixTs: Long = 0,
 )
 
 /** What the foreground service is doing right now, shared with the screens. */

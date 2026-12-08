@@ -70,6 +70,7 @@ class MainActivity : ComponentActivity() {
     private var guideOffer by mutableStateOf(false)
     private var confirmFixed by mutableStateOf<Long?>(null)
     private var askSent by mutableStateOf<List<Long>?>(null)
+    private var askCancel by mutableStateOf(false)   // the ask dialog swapped for its cancel-report confirmation
     private var askQuestion: PendingAsk.Question? = null   // the exact question the dialog was built from (main thread only)
     private var updateUi by mutableStateOf<UpdateUi?>(null)
     private var updateReady: java.io.File? = null
@@ -339,7 +340,7 @@ class MainActivity : ComponentActivity() {
     /** "Not yet" or a dismissed dialog: roll a "Report again" back (the Db write is queued, in order) and clear the pending state at once. */
     private fun closeAskSentWithoutSend() {
         val q = askQuestion ?: PendingAsk.current()   // the question the user was shown, not whatever is stored now
-        askQuestion = null; askSent = null
+        askQuestion = null; askSent = null; askCancel = false
         val plan = Rollback.plan(q.kind, q.again)
         val finish = { PendingAsk.clearIf(q.gen); Live.bump() }
         // The pending state is cleared only after the rollback is written, so a process death in between still has it (the dialog just asks again).
@@ -376,7 +377,23 @@ class MainActivity : ComponentActivity() {
             )
         }
         askSent?.let { ids ->
-            AlertDialog(
+            if (askCancel) AlertDialog(
+                onDismissRequest = { askCancel = false },
+                title = { Text(if (ids.size == 1) "Cancel this report?" else "Cancel these reports?") },
+                text = { Text(if (ids.size == 1) "It won't be emailed, now or at the end of a drive. If a draft is still open in your mail app, delete it there. The spot stays on your phone as dismissed, and you can restore it from its screen."
+                    else "They won't be emailed, now or at the end of a drive. If a draft is still open in your mail app, delete it there. Each spot stays on your phone as dismissed, and you can restore it from its screen.") },
+                confirmButton = { TextButton({
+                    val q = askQuestion ?: PendingAsk.current(); val tok = q.gen
+                    askQuestion = null; askSent = null; askCancel = false
+                    // Same ordering as "Yes, sent": the dismissal lands on the Db queue first, then the pending question clears.
+                    DbQ.run(this@MainActivity, work = { db -> ids.forEach { db.cancelReport(it) } }) {
+                        PendingAsk.clearIf(tok)   // only if no newer mail question was set while this write waited
+                        Live.bump()
+                    }
+                }) { Text("Cancel report", color = Color(0xFFFF8A8E)) } },
+                dismissButton = { TextButton({ askCancel = false }) { Text("Back") } },
+            )
+            else AlertDialog(
                 onDismissRequest = {
                     // Same as "Not yet": hiding the dialog without a yes rolls a "Report
                     // again" back and clears the pending state, so a later mail handoff
@@ -384,7 +401,15 @@ class MainActivity : ComponentActivity() {
                     closeAskSentWithoutSend()
                 },
                 title = { Text("Did the email go out?") },
-                text = { Text(if (ids.size == 1) "The report went to your mail app. If it wasn't sent, it stays in the queue for the next try." else "The ${ids.size} reports went to your mail app. If they weren't sent, they stay in the queue for the next try.") },
+                text = { Column {
+                    Text(if (ids.size == 1) "The report went to your mail app. If it wasn't sent, it stays in the queue for the next try." else "The ${ids.size} reports went to your mail app. If they weren't sent, they stay in the queue for the next try.")
+                    // A wrong or accidental report leaves the queue for good here. A "Report again" question (kind "again")
+                    // is a re-send of a report the city may already have, so it keeps only sent/not-sent answers.
+                    if ((askQuestion ?: PendingAsk.current()).kind != "again") {
+                        Spacer(Modifier.height(4.dp))
+                        TextButton({ askCancel = true }) { Text(if (ids.size == 1) "Cancel this report instead" else "Cancel these reports instead", color = Color(0xFFFF8A8E)) }
+                    }
+                } },
                 confirmButton = { TextButton({
                     val now = System.currentTimeMillis(); val q = askQuestion ?: PendingAsk.current(); val trip = q.kind == "trip"; val tok = q.gen
                     askQuestion = null; askSent = null

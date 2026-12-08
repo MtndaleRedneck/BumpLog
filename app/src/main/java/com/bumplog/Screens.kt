@@ -31,6 +31,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -157,6 +158,7 @@ fun HomeScreen(live: LiveState, openSpot: (Long) -> Unit, openDamage: () -> Unit
     var today by remember { mutableStateOf(first?.today ?: 0) }
     var loaded by remember { mutableStateOf(first != null) }   // false = nothing read yet: the counter shows a dash, never a final-looking 0
     val reportBusy = remember { mutableStateOf(false) }
+    val markBusy = remember { mutableStateOf(false) }
     val homeLoad = LoadingSpots(live.tick) { db ->
         TabSnap.home.warm(Stamp.now(live.tick))?.takeIf { it.driveKey == homeKey }?.let { recent = it.recent; today = it.today; loaded = true; return@LoadingSpots }   // already read at this stamp (possibly by a late first-frame read): use it, no second read
         val st = Stamp.now(live.tick)   // read before the load: a write during it leaves this snapshot stale
@@ -257,9 +259,24 @@ fun HomeScreen(live: LiveState, openSpot: (Long) -> Unit, openDamage: () -> Unit
             Tile(homeDriveLabel(live.running), if (loaded) "$today" else "-", null, Modifier.weight(1f))
             Tile(homeHardestHitLabel(live.running), "%.2f".format(live.hardestHitG), "g", Modifier.weight(1f))
         }
-        Box(Modifier.padding(top = extraAct)) { ActionButtonPair("Report last hit", { ReportMark(p.onAccent) }, {
-            DbQ.runOnce(ctx, reportBusy, work = { it.reportableSpots(1).firstOrNull() }) { s -> reportBusy.value = false; if (s == null) toast(ctx, "No hits logged yet.") else openSpot(s.id) }
-        }, "File a damage report", openDamage) }
+        Box(Modifier.padding(top = extraAct)) { Column {
+            ActionButtonPair("Report last hit", { ReportMark(p.onAccent) }, {
+                DbQ.runOnce(ctx, reportBusy, work = { it.reportableSpots(1).firstOrNull() }) { s -> reportBusy.value = false; if (s == null) toast(ctx, "No hits logged yet.") else openSpot(s.id) }
+            }, "File a damage report", openDamage)
+            Spacer(Modifier.height(12.dp))
+            // Pin a spot the phone did not feel (a pothole he avoided): same log form as a detected hit, labeled manual.
+            SmallButton("Mark a spot myself", Modifier.fillMaxWidth()) {
+                val st = Live.state.value
+                val fresh = st.fixTs > 0 && System.currentTimeMillis() - st.fixTs < 10_000
+                if (!st.running || st.paused || !st.gps || !fresh) toast(ctx, "Marking needs logging on and a GPS fix.")
+                else DbQ.runOnce(ctx, markBusy, work = { db ->
+                    db.recordHit(Hit(0, 0, st.driveId, System.currentTimeMillis(), st.lat, st.lon, st.heading, st.speedMph, 0f, 0, 0, DefectType.POTHOLE), DefectType.POTHOLE, manual = true).id
+                }) { id ->
+                    markBusy.value = false; Live.bump()
+                    ctx.startActivity(Intent(ctx, LogItActivity::class.java).putExtra("spot", id))
+                }
+            }
+        } }
       }
     }
     }
@@ -473,9 +490,11 @@ fun SpotScreen(spotId: Long, tick: Int, back: () -> Unit, openDamage: (Long) -> 
         }
         Card {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Txt("%.2fg".format(spot.maxG), 40, FontWeight.Bold, spotColor(spot)); Spacer(Modifier.weight(1f)); Chip(Reports.statusLabel(spot))
+                Txt("%.2fg".format(spot.maxG), 40, FontWeight.Bold, spotColor(spot)); Spacer(Modifier.weight(1f))
+                Chip(Reports.statusLabel(spot)); if (spot.manual) { Spacer(Modifier.width(8.dp)); Chip("Manual", p.muted) }
             }
             Muted("${spot.hitCount} hit(s)  -  last ${dayTime(spot.lastTs)}  -  ${spot.speedMph.toInt()} mph")
+            if (spot.manual) Muted("Marked by you on the road - no impact recorded.", 12)
             // The public ref shows once the spot is confirmed: Report # for new reports, the old code for old ones. Raw coordinates stay either way.
             Muted((if (spot.review == "CONFIRMED" || spot.reportStatus != "NONE") spot.ref() + "  -  " else "") + "%.5f, %.5f".format(spot.lat, spot.lon))
             if (spot.cleanPasses >= 2 && spot.review != "FIXED") { Spacer(Modifier.height(6.dp)); Txt("Drove past ${spot.cleanPasses} times without a hit. Fixed?", 14, color = p.muted) }
@@ -489,6 +508,24 @@ fun SpotScreen(spotId: Long, tick: Int, back: () -> Unit, openDamage: (Long) -> 
             BigButton("Send this report", Icons.Default.Send, filled = false) {
                 if (sendWithQuestion(ctx, spot.id.toString(), "single", Reports.reportsMail(ctx, listOf(spot)))) Live.bump()
             }
+        if (TripReportPolicy.canCancel(spot)) {
+            var confirmCancel by remember { mutableStateOf(false) }
+            DestructiveButton("Cancel report") { confirmCancel = true }
+            if (confirmCancel)
+                AlertDialog(onDismissRequest = { confirmCancel = false },
+                    title = { Text("Cancel this report?") },
+                    text = { Text("It won't be emailed, now or at the end of a drive. The spot stays on your phone as dismissed, and you can restore it from this screen.") },
+                    confirmButton = { TextButton({
+                        confirmCancel = false
+                        DbQ.runOnce(ctx, spotBusy, work = { d -> d.cancelReport(spot.id) }) {
+                            spotBusy.value = false
+                            // An unanswered email question that covers only this spot goes away with it.
+                            val q = PendingAsk.current(); if (q.sentFor == spot.id.toString()) PendingAsk.clearIf(q.gen)
+                            Live.bump()
+                        }
+                    }) { Text("Cancel report", color = Color(0xFFFF8A8E)) } },
+                    dismissButton = { TextButton({ confirmCancel = false }) { Text("Keep it") } })
+        }
         if (spot.review == "DISMISSED" || spot.review == "FIXED")
             BigButton("Restore this spot", Icons.Default.Check, filled = false) { DbQ.runOnce(ctx, spotBusy, work = { d -> d.setReview(spot.id, "PENDING"); d.setWarn(spot.id, spot.severe); d.update(spot.id, "fixed_after_report" to false, "fixed_ts" to 0L) }) { spotBusy.value = false; Live.bump() } }
         if (confirmFixed)
@@ -569,6 +606,10 @@ fun DamageScreen(preSpot: Long, tick: Int, back: () -> Unit, openQueue: () -> Un
         else if (hits.isNotEmpty()) Muted("Nothing in the last 20 minutes. Earlier hits:", 13)
         if (earlier.isNotEmpty()) { if (recent.isNotEmpty()) Txt("Earlier", 16, FontWeight.Bold); earlier.forEach { hitRow(it) } }
         Dropdown("What was damaged", cat, listOf("Tire", "Wheel or rim", "Suspension", "Alignment", "Body or undercarriage", "Other").map { it to it }) { cat = it }
+        // A field disposed while it still has focus (its screen swapped away) would leave the cursor
+        // handle on screen; dropping focus on dispose always takes the handle with it.
+        val focusManager = LocalFocusManager.current
+        DisposableEffect(Unit) { onDispose { focusManager.clearFocus() } }
         OutlinedTextField(note, { note = it }, label = { Text("Notes (optional)") }, modifier = Modifier.fillMaxWidth(),
             colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = p.accent, unfocusedBorderColor = p.card2, focusedTextColor = p.text, unfocusedTextColor = p.text, cursorColor = p.accent))
         Txt("Photos", 16, FontWeight.Bold)

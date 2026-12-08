@@ -19,8 +19,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 
-/** Brings BumpLog to the front with the log form when the user taps "Log it" on a major-bump alert.
- * Reached from the alert notification button or the overlay button, both of which are user taps, so Android allows the launch. */
+/** Brings BumpLog to the front with the log form when the user taps "Log it" on a major-bump alert
+ * notification or "Mark a spot myself" on Home - both user taps, so Android allows the launch. */
 class LogItActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -28,7 +28,6 @@ class LogItActivity : ComponentActivity() {
         val id = intent.getLongExtra("spot", 0)
         val spot = Db.get(this).spot(id)
         Notifier.cancel(this, "hit", id.toInt())
-        Notifier.removeOverlay(this)
         if (spot == null) { finish(); return }
         setContent {
             val live by Live.state.collectAsState()
@@ -53,13 +52,13 @@ class LogItActivity : ComponentActivity() {
         Box(Modifier.fillMaxSize().background(p.bg).statusBarsPadding().navigationBarsPadding().padding(16.dp), contentAlignment = Alignment.Center) {
             Column(Modifier.clip(RoundedCornerShape(24.dp)).background(p.card).padding(20.dp).verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Txt("Log this bump", 22, FontWeight.Bold)
-                Muted("%.2fg near ${spot.title}".format(spot.maxG), 14)
+                Txt(if (spot.manual) "Mark this spot" else "Log this bump", 22, FontWeight.Bold)
+                Muted(if (spot.manual) "Marked by you near ${spot.title}. No impact recorded." else "%.2fg near ${spot.title}".format(spot.maxG), 14)
                 Dropdown("What is it?", type.name, DefectType.values().map { it.name to (it.label + if (!confirmed && it == guess) " (guess)" else "") }) {
                     type = DefectType.valueOf(it); confirmed = true
                 }
                 if (!confirmed) {
-                    Muted("BumpLog guessed from your speed and how hard the hit was. It could be wrong.", 13)
+                    Muted(if (spot.manual) "BumpLog did not feel a hit here; pick what it is." else "BumpLog guessed from your speed and how hard the hit was. It could be wrong.", 13)
                     SmallButton("Yes, it is: ${guess.label}", Modifier.fillMaxWidth().heightIn(min = 56.dp), outline = false) { confirmed = true }
                 } else Muted("Type confirmed.", 13)
                 Txt("How bad?", 16, FontWeight.Bold)

@@ -37,6 +37,16 @@ class ReportsTest {
         assertTrue(b.contains("Map: http"))
     }
 
+    @Test fun manualMarkIsLabeledAndCarriesNoImpact() {
+        val b = Reports.spotBlock(spot.copy(manual = true))
+        assertTrue(b.contains("Marked manually by the driver, who avoided it; no impact was recorded."))
+        assertTrue(b.contains("Marked: "))
+        assertFalse(b.contains("Hit: "))
+        // A detected hit never claims to be manual.
+        val a = Reports.spotBlock(spot)
+        assertFalse(a.contains("Marked manually"))
+    }
+
     @Test fun reportBlockNeverCarriesSpeedGForceOrHitCounts() {
         val b = Reports.spotBlock(spot)
         assertFalse(b.contains("mph", ignoreCase = true))

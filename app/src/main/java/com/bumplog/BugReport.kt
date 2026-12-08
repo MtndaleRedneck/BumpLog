@@ -9,6 +9,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 
@@ -62,6 +63,10 @@ fun BugReportScreen(done: () -> Unit) {
         Card {
             Muted("Tell us what is on your mind: a bug, an idea, or general feedback. Reports may become public issues on GitHub, so leave out personal details.", 13)
             Spacer(Modifier.height(10.dp))
+            // A field disposed while it still has focus (its screen swapped away) would leave the cursor
+            // handle on screen; dropping focus on dispose always takes the handle with it.
+            val focusManager = LocalFocusManager.current
+            DisposableEffect(Unit) { onDispose { focusManager.clearFocus() } }
             OutlinedTextField(text, { text = it.take(MAX_TEXT) }, label = { Text("Your message") }, minLines = 4, modifier = Modifier.fillMaxWidth(),
                 colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = p.accent, unfocusedBorderColor = p.card2, focusedTextColor = p.text, unfocusedTextColor = p.text, cursorColor = p.accent))
         }
