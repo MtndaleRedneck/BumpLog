@@ -114,7 +114,8 @@ object Prefs {
             "autooff" -> int(10, 120)
             "assistant" -> str(10)?.takeIf { it in listOf("INSTINCT", "TAB", "CUSTOM") }
             "audio_mode" -> str(10)?.takeIf { it in listOf("BOTH", "TONE", "VOICE", "OFF") }
-            "tone" -> str(10)?.takeIf { it in listOf("CHIME", "ALARM", "BEEP", "DOUBLE") }
+            // Retired tones (Alarm, Double beep) import as Beep.
+            "tone" -> str(10)?.let { if (it == "ALARM" || it == "DOUBLE") "BEEP" else it }?.takeIf { it in listOf("CHIME", "BEEP") }
             "report_icon" -> str(10)?.takeIf { it in REPORT_ICONS }
             "nav_style" -> str(10)?.takeIf { it in NAV_STYLES }
             "voice" -> str(200)
@@ -203,7 +204,8 @@ object Prefs {
     var warnFarFt: Int get() = i("warn_far", 1320); set(v) = sp.edit().putInt("warn_far", v).apply()
     var warnNearFt: Int get() = i("warn_near", 600); set(v) = sp.edit().putInt("warn_near", v).apply()
     var audioMode: String get() = s("audio_mode", "BOTH"); set(v) = sp.edit().putString("audio_mode", v).apply()
-    var tone: String get() = s("tone", "CHIME"); set(v) = sp.edit().putString("tone", v).apply()
+    /** Chime or Beep. A saved value from before Alarm and Double beep were retired reads as Beep. */
+    var tone: String get() = s("tone", "CHIME").let { if (it == "ALARM" || it == "DOUBLE") "BEEP" else it }; set(v) = sp.edit().putString("tone", v).apply()
     var voice: String get() = s("voice", ""); set(v) = sp.edit().putString("voice", v).apply()
     /** Seconds before a major-hit alert dismisses itself: 10, 20, 30, or 0 for never. Default 20. */
     private fun b2(k: String, d: Int) = sp.getInt(k, d)
