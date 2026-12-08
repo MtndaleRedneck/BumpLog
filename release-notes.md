@@ -7,7 +7,7 @@ Changed:
 - Cancel a report before it is emailed, and undo a cancel.
 - Pick any sound on your phone as the alert sound; Chime stays the fallback.
 - Home screen: the report button is full width, with damage report and mark buttons side by side under it.
-- A notification now tells you when a hit was discarded as too shaky to count.
+- The "Drive complete" notification has a Discard button that cancels the trip's reports without opening the app, and an Undo on the notice that follows.
 - Settings polish, including a corner-roundness picker and matching dropdown arrows.
 
 BumpLog 1.21.1
