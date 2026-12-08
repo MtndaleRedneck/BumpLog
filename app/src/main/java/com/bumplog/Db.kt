@@ -174,7 +174,9 @@ class Db private constructor(ctx: Context) : SQLiteOpenHelper(ctx, "spotter.db",
         // instead of loading every unfixed spot on the main thread (item 12).
         val latD = CLUSTER_M / 111_320.0
         val lonD = CLUSTER_M / (111_320.0 * kotlin.math.cos(Math.toRadians(h.lat))).coerceAtLeast(0.01)
-        val near = spots("review!='FIXED' AND lat BETWEEN ? AND ? AND lon BETWEEN ? AND ?",
+        // A manual mark always starts its own labeled spot, never joins a detected one: joining would
+        // bump the detected spot's hit count and move its pin for a pothole the driver avoided.
+        val near = if (manual) null else spots("review!='FIXED' AND lat BETWEEN ? AND ? AND lon BETWEEN ? AND ?",
             arrayOf((h.lat - latD).toString(), (h.lat + latD).toString(), (h.lon - lonD).toString(), (h.lon + lonD).toString())).filter {
             Geo.distance(it.lat, it.lon, h.lat, h.lon) <= CLUSTER_M &&
                 (it.heading < 0 || h.heading < 0 || Geo.angleDiff(it.heading, h.heading) <= 50)
