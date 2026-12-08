@@ -21,6 +21,8 @@ data class Spot(
     val reportNo: Int = 0, val town: String = "", val county: String = "", val reportTs: Long = 0,
     /** How a sent report turned out: NONE (waiting on the city), FIXED, UNCLEAR (city answered, meaning unclear), WONTFIX. */
     val reportOutcome: String = "NONE", val outcomeTs: Long = 0,
+    /** Pinned by the driver himself (a pothole he avoided), not an impact the phone felt. */
+    val manual: Boolean = false,
 ) {
     val severe: Boolean get() = maxG >= Prefs.severeG
     val title: String get() = address.ifBlank { "%.5f, %.5f".format(lat, lon) }
@@ -43,7 +45,7 @@ data class Damage(
     val note: String, val ts: Long, val status: String, val reportNo: Int = 0, val reportTs: Long = 0,
 )
 
-class Db private constructor(ctx: Context) : SQLiteOpenHelper(ctx, "spotter.db", null, 7) {
+class Db private constructor(ctx: Context) : SQLiteOpenHelper(ctx, "spotter.db", null, 8) {
 
     override fun onCreate(db: SQLiteDatabase) {
         db.execSQL(
@@ -138,9 +140,10 @@ class Db private constructor(ctx: Context) : SQLiteOpenHelper(ctx, "spotter.db",
         c.getString(o + 19) ?: "MAJOR", c.getInt(o + 20) == 1, c.getInt(o + 21), c.getInt(o + 22) == 1, c.getLong(o + 23),
         c.getInt(o + 24), c.getString(o + 25) ?: "", c.getString(o + 26) ?: "", c.getLong(o + 27),
         c.getString(o + 28) ?: "NONE", c.getLong(o + 29),
+        c.getInt(o + 30) == 1,
     )
 
-    private val spotCols = "id,report_id,lat,lon,heading,type,type_user,max_g,hit_count,speed,first_ts,last_ts,drive_id,review,warn,report_status,sent_ts,address,clean_passes,severity,file_trip,saves,fixed_after_report,fixed_ts,report_no,town,county,report_ts,report_outcome,outcome_ts"
+    private val spotCols = "id,report_id,lat,lon,heading,type,type_user,max_g,hit_count,speed,first_ts,last_ts,drive_id,review,warn,report_status,sent_ts,address,clean_passes,severity,file_trip,saves,fixed_after_report,fixed_ts,report_no,town,county,report_ts,report_outcome,outcome_ts,manual"
 
     /** Test-mode spots have report IDs starting with TEST-. They stay out of every list, count and export unless asked for. */
     private fun spots(where: String?, args: Array<String>?, order: String = "last_ts DESC", limit: String? = null, test: Boolean = false): List<Spot> {
@@ -165,7 +168,7 @@ class Db private constructor(ctx: Context) : SQLiteOpenHelper(ctx, "spotter.db",
      * Records a hit. A hit within 30 m of an existing spot, travelling the same way, joins that spot
      * and bumps its count. Otherwise it starts a new spot.
      */
-    @Synchronized fun recordHit(h: Hit, guess: DefectType): Spot {
+    @Synchronized fun recordHit(h: Hit, guess: DefectType, manual: Boolean = false): Spot {
         val db = writableDatabase
         // The join distance stays 30 m. A lat/lon box in the WHERE clause keeps the per-hit scan small
         // instead of loading every unfixed spot on the main thread (item 12).
@@ -204,6 +207,7 @@ class Db private constructor(ctx: Context) : SQLiteOpenHelper(ctx, "spotter.db",
                 put("speed", h.speedMph); put("first_ts", h.ts); put("last_ts", h.ts); put("drive_id", h.driveId)
                 put("review", "PENDING"); put("warn", if (h.peakG >= Prefs.severeG && guess != DefectType.RUMBLE) 1 else 0)
                 put("report_status", "NONE"); put("sent_ts", 0); put("address", ""); put("clean_passes", 0)
+                if (manual) put("manual", 1)
             }
             spotId = db.insert("spots", null, v)
         }
