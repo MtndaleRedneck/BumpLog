@@ -36,11 +36,8 @@ object Prefs {
     var theme: String get() = s("theme", "DARK"); set(v) = sp.edit().putString("theme", v).apply()
     /** Light tick on press, like BingeMote's Vibrate switch. On by default. */
     var haptics: Boolean get() = b("haptics", true); set(v) = sp.edit().putBoolean("haptics", v).apply()
-    /** The mark on Home's Report last hit button: "mono" (the button's own ink) or "color" (the full-colour app-icon mark). */
-    var reportIcon: String get() = s("report_icon", "mono").takeIf { it in REPORT_ICONS } ?: "mono"; set(v) = sp.edit().putString("report_icon", v).apply()
     /** The bottom bar's selected cue: "flat" (green icon and label only, the default) or "pill" (a slim capsule behind the icon, same bar height). */
     var navStyle: String get() = s("nav_style", "flat").takeIf { it in NAV_STYLES } ?: "flat"; set(v) = sp.edit().putString("nav_style", v).apply()
-    private val REPORT_ICONS = setOf("mono", "color")
     private val NAV_STYLES = setOf("flat", "pill")
     /**
      * The accent as a position in [Swatches]. It is saved as the colour (key "accent_rgb"), not the position, so the picker order can change.
@@ -94,7 +91,7 @@ object Prefs {
     }
 
     private val SETTING_KEYS = setOf("detection", "cutoff", "severe", "minspeed", "accent_rgb", "accent", "assistant", "addr_instinct", "addr_tab", "addr_custom",
-        "setup_done", "setup_email_sent", "guide_seen", "autostart", "car_addr", "car_name", "warn_far", "warn_near", "audio_mode", "tone", "tone_uri", "tone_title", "btn_corners", "voice", "hit_timeout", "lock_buttons", "autooff", "haptics", "report_icon", "nav_style")
+        "setup_done", "setup_email_sent", "guide_seen", "autostart", "car_addr", "car_name", "warn_far", "warn_near", "audio_mode", "tone", "tone_uri", "tone_title", "voice", "hit_timeout", "lock_buttons", "autooff", "haptics", "nav_style")
 
     /** Checks one restored value against the type and range its setting expects. Returns the clean value or null to skip it. */
     private fun checked(k: String, t: String, x: org.json.JSONObject): Any? {
@@ -118,8 +115,6 @@ object Prefs {
             "tone" -> str(10)?.let { if (it == "ALARM" || it == "DOUBLE") "BEEP" else it }?.takeIf { it in listOf("CHIME", "BEEP", "CUSTOM") }
             "tone_uri" -> str(500)?.takeIf { it.isEmpty() || it.startsWith("content://") }
             "tone_title" -> str(100)
-            "btn_corners" -> str(1)?.takeIf { it in listOf("A", "B", "C") }
-            "report_icon" -> str(10)?.takeIf { it in REPORT_ICONS }
             "nav_style" -> str(10)?.takeIf { it in NAV_STYLES }
             "voice" -> str(200)
             "car_addr", "car_name" -> str(64)
@@ -211,8 +206,6 @@ object Prefs {
     var toneCustomUri: String get() = s("tone_uri", ""); set(v) = sp.edit().putString("tone_uri", v).apply()
     /** The picked sound's display name, so the Tone row can show it. */
     var toneCustomTitle: String get() = s("tone_title", ""); set(v) = sp.edit().putString("tone_title", v).apply()
-    /** Home button corners: "A" pills (32dp), "B" Mixed (18/14dp, the default), "C" Soft (24dp). */
-    var buttonCorners: String get() = s("btn_corners", "B"); set(v) = sp.edit().putString("btn_corners", v).apply()
     var voice: String get() = s("voice", ""); set(v) = sp.edit().putString("voice", v).apply()
     /** Seconds before a major-hit alert dismisses itself: 10, 20, 30, or 0 for never. Default 20. */
     private fun b2(k: String, d: Int) = sp.getInt(k, d)

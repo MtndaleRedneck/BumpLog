@@ -261,13 +261,13 @@ fun HomeScreen(live: LiveState, openSpot: (Long) -> Unit, openDamage: () -> Unit
         }
         Box(Modifier.padding(top = extraAct)) { Column {
             // Owner layout: Report last hit full width on its own row; the damage report and the manual mark split the row below.
-            // Corner radii follow Settings > Button corners (Pills 32, Mixed 18/14, Soft 24); read, not remembered, so a change shows on return.
-            val (rPri, rSec) = when (Prefs.buttonCorners) { "A" -> 32.dp to 32.dp; "C" -> 24.dp to 24.dp; else -> 18.dp to 14.dp }
+            // Pill corners (32dp) on every home button.
+            val (rPri, rSec) = 32.dp to 32.dp
             Column(Modifier.fillMaxWidth().heightIn(min = 76.dp).pressFeel(onPress = {
                 DbQ.runOnce(ctx, reportBusy, work = { it.reportableSpots(1).firstOrNull() }) { s -> reportBusy.value = false; if (s == null) toast(ctx, "No hits logged yet.") else openSpot(s.id) }
             }).clip(RoundedCornerShape(rPri)).background(p.accentGradient).padding(horizontal = 12.dp, vertical = 8.dp),
                 horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-                ReportMark(p.onAccent)
+                ReportMark()
                 Txt("Report last hit", 17, FontWeight.Bold, p.onAccent, align = androidx.compose.ui.text.style.TextAlign.Center)
             }
             Spacer(Modifier.height(12.dp))

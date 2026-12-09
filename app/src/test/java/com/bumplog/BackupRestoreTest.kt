@@ -49,25 +49,22 @@ class BackupRestoreTest {
     }
 
     @Test
-    fun pressAndIconSettingsRoundTripThroughBackup() {
+    fun pressSettingRoundTripsThroughBackup() {
         Prefs.haptics = false
-        Prefs.reportIcon = "color"
         val dump = Prefs.dumpAll()
         assertTrue(dump.has("haptics"))
-        assertTrue(dump.has("report_icon"))
         Prefs.haptics = true
-        Prefs.reportIcon = "mono"
-        assertTrue(Prefs.restoreAll(dump) >= 2)
+        assertTrue(Prefs.restoreAll(dump) >= 1)
         assertFalse(Prefs.haptics)
-        assertEquals("color", Prefs.reportIcon)
     }
 
     @Test
-    fun reportIconRestoreRejectsUnknownValue() {
-        Prefs.reportIcon = "color"
-        val applied = Prefs.restoreAll(JSONObject().put("report_icon", JSONObject().put("t", "s").put("v", "neon")))
-        assertEquals(0, applied)
-        assertEquals("color", Prefs.reportIcon)
+    fun retiredCornersAndReportIconKeysInOldBackupAreIgnored() {
+        val old = JSONObject().put("btn_corners", JSONObject().put("t", "s").put("v", "C"))
+            .put("report_icon", JSONObject().put("t", "s").put("v", "mono"))
+        assertEquals(0, Prefs.restoreAll(old))
+        assertFalse(Prefs.dumpAll().has("btn_corners"))
+        assertFalse(Prefs.dumpAll().has("report_icon"))
     }
 
     @Test
@@ -86,10 +83,9 @@ class BackupRestoreTest {
     }
 
     @Test
-    fun pressDefaultsAreOnAndMonochrome() {
+    fun pressDefaultsAreOn() {
         assertEquals("flat", Prefs.navStyle)
         assertTrue(Prefs.haptics)
-        assertEquals("mono", Prefs.reportIcon)
     }
 
     @Test
@@ -99,19 +95,17 @@ class BackupRestoreTest {
 
     @Test
     fun retiredBarStyleDoesNotBlockOtherValidFields() {
-        val speed = Prefs.minSpeedMph; val vib = Prefs.haptics; val icon = Prefs.reportIcon
+        val speed = Prefs.minSpeedMph; val vib = Prefs.haptics
         try {
             val applied = Prefs.restoreAll(JSONObject()
                 .put("barstyle", JSONObject().put("t", "s").put("v", "pill"))
                 .put("minspeed", JSONObject().put("t", "i").put("v", 33))
-                .put("haptics", JSONObject().put("t", "b").put("v", false))
-                .put("report_icon", JSONObject().put("t", "s").put("v", "color")))
-            assertEquals(3, applied)
+                .put("haptics", JSONObject().put("t", "b").put("v", false)))
+            assertEquals(2, applied)
             assertEquals(33, Prefs.minSpeedMph)
             assertEquals(false, Prefs.haptics)
-            assertEquals("color", Prefs.reportIcon)
         } finally {
-            Prefs.minSpeedMph = speed; Prefs.haptics = vib; Prefs.reportIcon = icon // the values found, even if an assert failed
+            Prefs.minSpeedMph = speed; Prefs.haptics = vib // the values found, even if an assert failed
         }
     }
 

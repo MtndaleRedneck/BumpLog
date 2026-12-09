@@ -75,7 +75,6 @@ fun SettingsScreen(tick: Int, scroll: androidx.compose.foundation.ScrollState, a
     var minSpeed by remember { mutableStateOf(Prefs.minSpeedMph) }
     var autoOff by remember { mutableStateOf(Prefs.autoOffMin) }
     var accent by remember { mutableStateOf(Prefs.accent) }
-    var reportIcon by remember { mutableStateOf(Prefs.reportIcon) }
     var haptics by remember { mutableStateOf(Prefs.haptics) }
     var assistant by remember { mutableStateOf(Prefs.assistant) }
     var address by remember { mutableStateOf(Prefs.rawActiveAddress) }
@@ -105,20 +104,6 @@ fun SettingsScreen(tick: Int, scroll: androidx.compose.foundation.ScrollState, a
 
     var showTesting by remember { mutableStateOf(false) }
     Column(Modifier.fillMaxSize().pane("Settings").verticalScroll(scroll).padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-        // Sits at the very top so he can flip the home buttons between the three radius options himself (owner decision).
-        SettingsCard {
-            Txt("Button corners", 16, FontWeight.Bold, modifier = Modifier.asHeading())
-            Spacer(Modifier.height(10.dp))
-            var corners by remember { mutableStateOf(Prefs.buttonCorners) }
-            PillRow(listOf(
-                Triple("Pills", if (corners == "A") PillKind.Fill else PillKind.Outline) { corners = "A"; Prefs.buttonCorners = "A"; Live.bump() },
-                Triple("Mixed", if (corners == "B") PillKind.Fill else PillKind.Outline) { corners = "B"; Prefs.buttonCorners = "B"; Live.bump() },
-                Triple("Soft", if (corners == "C") PillKind.Fill else PillKind.Outline) { corners = "C"; Prefs.buttonCorners = "C"; Live.bump() },
-            ))
-            Spacer(Modifier.height(6.dp))
-            Muted("Corners on the home buttons: Pills 32dp, Mixed 18 and 14dp, Soft 24dp.", 12)
-        }
-
         SettingsCard {
             Txt("Accent color", 16, FontWeight.Bold, modifier = Modifier.asHeading())
             Spacer(Modifier.height(10.dp))
@@ -143,26 +128,16 @@ fun SettingsScreen(tick: Int, scroll: androidx.compose.foundation.ScrollState, a
             Spacer(Modifier.height(6.dp))
             // The whole row toggles (and is one Switch node for TalkBack and the emulator script); the switch itself is display-only.
             ToggleRow("Vibrate on press", haptics) { haptics = it; Prefs.haptics = it }
-            Spacer(Modifier.height(10.dp))
-            Txt("Report icon on home screen", 15)
-            Spacer(Modifier.height(8.dp))
-            // Two buttons, the chosen one filled. Same look as the app's other button pairs.
-            PillRow(listOf(
-                Triple("Monochrome", if (reportIcon == "mono") PillKind.Fill else PillKind.Outline) { reportIcon = "mono"; Prefs.reportIcon = "mono"; Live.bump() },
-                Triple("Full color", if (reportIcon == "color") PillKind.Fill else PillKind.Outline) { reportIcon = "color"; Prefs.reportIcon = "color"; Live.bump() },
-            ))
         }
 
         SettingsCard {
-            Row { Txt("Sensitivity", 16, FontWeight.Bold, modifier = Modifier.weight(1f).asHeading()); Txt("%.2fg".format(cutoff), 16, FontWeight.Bold, p.accent) }
+            Row(verticalAlignment = Alignment.CenterVertically) { Txt("Sensitivity", 16, FontWeight.Bold, modifier = Modifier.asHeading()); Spacer(Modifier.width(10.dp)); Muted("0.85 default", 12, Modifier.weight(1f)); Txt("%.2fg".format(cutoff), 16, FontWeight.Bold, p.accent) }
             Slider(cutoff, { cutoff = Math.round(it * 20) / 20f; Prefs.cutoffG = cutoff }, valueRange = 0.3f..1.6f,
                 colors = SliderDefaults.colors(thumbColor = p.accent, activeTrackColor = p.accent, inactiveTrackColor = p.card2))
-            Row(Modifier.fillMaxWidth()) { Muted("0.3 more alerts", 12, Modifier.weight(1f)); Muted("0.85 default", 12); Muted("  1.6 fewer", 12) }
             Spacer(Modifier.height(12.dp))
-            Row { Txt("Severe hit level", 15, FontWeight.Bold, modifier = Modifier.weight(1f)); Txt("%.2fg".format(severe), 15, FontWeight.Bold, p.accent) }
+            Row(verticalAlignment = Alignment.CenterVertically) { Txt("Severe hit level", 15, FontWeight.Bold); Spacer(Modifier.width(10.dp)); Muted("1.30 default", 12, Modifier.weight(1f)); Txt("%.2fg".format(severe), 15, FontWeight.Bold, p.accent) }
             Slider(severe, { severe = Math.round(it * 20) / 20f; Prefs.severeG = severe }, valueRange = 0.8f..2.5f,
                 colors = SliderDefaults.colors(thumbColor = p.accent, activeTrackColor = p.accent, inactiveTrackColor = p.card2))
-            Muted("Hits above this pop an alert. 1.30 default.", 12)
         }
         SettingsCard {
             Txt("Driving", 16, FontWeight.Bold, modifier = Modifier.asHeading())
@@ -170,13 +145,10 @@ fun SettingsScreen(tick: Int, scroll: androidx.compose.foundation.ScrollState, a
             StepperRow("Minimum speed", "$minSpeed mph", { minSpeed = (minSpeed - 5).coerceAtLeast(5); Prefs.minSpeedMph = minSpeed }, { minSpeed = (minSpeed + 5).coerceAtMost(60); Prefs.minSpeedMph = minSpeed })
             Spacer(Modifier.height(10.dp))
             StepperRow("Turn off when not driving", "$autoOff min", { autoOff = (autoOff - 5).coerceAtLeast(10); Prefs.autoOffMin = autoOff }, { autoOff = (autoOff + 5).coerceAtMost(120); Prefs.autoOffMin = autoOff })
-            Spacer(Modifier.height(6.dp))
-            Muted("Power turns off after the phone sits this long; a notification can turn it back on.", 12)
         }
 
         SettingsCard {
             Txt("Warnings before a saved spot", 16, FontWeight.Bold, modifier = Modifier.asHeading())
-            Muted("Two stages: a heads-up, then a final chime.", 12)
             Spacer(Modifier.height(10.dp))
             StepperRow("Heads-up distance", "$far ft", { far = (far - 220).coerceAtLeast(660); Prefs.warnFarFt = far }, { far = (far + 220).coerceAtMost(2640); Prefs.warnFarFt = far })
             Spacer(Modifier.height(10.dp))

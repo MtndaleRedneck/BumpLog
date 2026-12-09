@@ -1,3 +1,12 @@
+BumpLog 1.21.4
+
+December 9, 2026.
+
+Changed:
+- Home buttons are always pill-shaped, and the Button corners setting is gone.
+- The Report last hit button always shows the full-color mark, and the Report icon setting is gone.
+- Settings is tidier: the extra captions under the sliders, the driving timer and the warnings are gone, and each slider's default value now sits next to its title.
+
 BumpLog 1.21.3
 
 December 9, 2026.
