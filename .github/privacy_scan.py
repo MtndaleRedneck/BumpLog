@@ -44,15 +44,18 @@ def bin_text(b):
     out+= [m.group().decode("utf-16le","ignore") for m in re.finditer(rb"(?:[\x20-\x7e]\x00){4,}",b)]
     return "\n".join(out)
 def png_meta(b):
-    # PNG pixel data (IDAT) is compressed noise that matches patterns by chance; scan every other chunk (text, EXIF, etc.).
+    # PNG pixel data (IDAT) is compressed noise that matches patterns by chance. Scan every other chunk (text, EXIF, etc.)
+    # and everything after IEND. Anything malformed or truncated is scanned in full (fails closed).
     if not b.startswith(b"\x89PNG\r\n\x1a\n"): return b
     out=[b[:8]]; i=8
-    while i+8<=len(b):
-        n=int.from_bytes(b[i:i+4],"big"); t=b[i+4:i+8]; e=min(len(b),i+12+n)
+    while True:
+        if i+12>len(b): out.append(b[i:]); break
+        n=int.from_bytes(b[i:i+4],"big"); t=b[i+4:i+8]; e=i+12+n
+        if e>len(b): out.append(b[i:]); break
         if t!=b"IDAT": out.append(b[i:e])
         i=e
-    if i<len(b): out.append(b[i:])
-    return b"".join(out)
+        if t==b"IEND": out.append(b[i:]); break
+    return b"\x00".join(out)
 head=head or "HEAD"
 # commits
 if base: rng=f"{base}..{head}"
