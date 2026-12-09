@@ -43,6 +43,16 @@ def bin_text(b):
     out+= [m.group().decode("latin1") for m in re.finditer(rb"[\x20-\x7e]{4,}",b)]
     out+= [m.group().decode("utf-16le","ignore") for m in re.finditer(rb"(?:[\x20-\x7e]\x00){4,}",b)]
     return "\n".join(out)
+def png_meta(b):
+    # PNG pixel data (IDAT) is compressed noise that matches patterns by chance; scan every other chunk (text, EXIF, etc.).
+    if not b.startswith(b"\x89PNG\r\n\x1a\n"): return b
+    out=[b[:8]]; i=8
+    while i+8<=len(b):
+        n=int.from_bytes(b[i:i+4],"big"); t=b[i+4:i+8]; e=min(len(b),i+12+n)
+        if t!=b"IDAT": out.append(b[i:e])
+        i=e
+    if i<len(b): out.append(b[i:])
+    return b"".join(out)
 head=head or "HEAD"
 # commits
 if base: rng=f"{base}..{head}"
@@ -69,7 +79,7 @@ for p in files:
     try: b=content(p)
     except SystemExit: continue
     if b"\x00" in b[:8000] or re.search(rb"\.(png|jpe?g|gif|webp|ico|apk|aab|jar|zip|so|ttf|woff2?|pdf)$",p.encode(),re.I):
-        scan(bin_text(b),f"binary {p}")
+        scan(bin_text(png_meta(b) if p.lower().endswith(".png") else b),f"binary {p}")
     else:
         if base and not tree:
             # added lines only, line numbers approximate by diff
