@@ -13,8 +13,8 @@ android {
         applicationId = "com.bumplog"
         minSdk = 31
         targetSdk = 34
-        versionCode = 31
-        versionName = "1.21.2"
+        versionCode = 32
+        versionName = "1.21.3"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         // Pins the assistant-guide link in report emails to the exact commit CI built from.
         buildConfigField("String", "GUIDE_REF", "\"${System.getenv("GITHUB_SHA") ?: "v$versionName"}\"")
