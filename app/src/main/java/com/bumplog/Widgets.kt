@@ -154,15 +154,12 @@ fun Modifier.pressFeel(
         }
 }
 
-/** The custom report mark from the app icon. Monochrome takes the button's own ink; full colour is the shipped coral mark. */
+/** The custom report mark from the app icon, always the shipped full-colour coral mark. */
 @Composable
-fun ReportMark(tint: Color, modifier: Modifier = Modifier) {
-    val mono = Prefs.reportIcon == "mono"
-    val painter = androidx.compose.ui.res.painterResource(if (mono) R.drawable.report_mark_mono else R.drawable.report_mark_color)
+fun ReportMark(modifier: Modifier = Modifier) {
+    val painter = androidx.compose.ui.res.painterResource(R.drawable.report_mark_color)
     // The mark is about 9:8; this keeps its proportions in a 30dp-tall slot.
-    val size = modifier.size(width = 34.dp, height = 30.dp)
-    if (mono) androidx.compose.material3.Icon(painter, null, tint = tint, modifier = size)
-    else androidx.compose.foundation.Image(painter, null, modifier = size)
+    androidx.compose.foundation.Image(painter, null, modifier = modifier.size(width = 34.dp, height = 30.dp))
 }
 
 @Composable

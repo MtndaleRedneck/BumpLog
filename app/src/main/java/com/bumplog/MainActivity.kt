@@ -285,7 +285,6 @@ class MainActivity : ComponentActivity() {
         // Debug builds only, for the CI screenshot run: pick the bottom bar style and stub an up-to-date result.
         if (BuildConfig.DEBUG && i.hasExtra("accentidx")) { Prefs.accent = i.getIntExtra("accentidx", 0).coerceIn(0, Swatches.lastIndex); Live.bump() }
         if (BuildConfig.DEBUG && i.hasExtra("navstyle")) { Prefs.navStyle = i.getStringExtra("navstyle").orEmpty(); Live.bump() }
-        if (BuildConfig.DEBUG && i.hasExtra("reporticon")) { Prefs.reportIcon = i.getStringExtra("reporticon").orEmpty(); Live.bump() }
         if (BuildConfig.DEBUG && i.getBooleanExtra("fakeuptodate", false)) Testing.fakeUpToDateCount = 2
         if (BuildConfig.DEBUG && i.hasExtra("drv")) { Prefs.passenger = false; Live.update { it.copy(paused = false) }; Live.bump() }
         if (BuildConfig.DEBUG && i.hasExtra("pass")) { Prefs.passenger = true; Live.update { it.copy(paused = true) }; Live.bump() }
