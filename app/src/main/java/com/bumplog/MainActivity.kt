@@ -144,7 +144,7 @@ class MainActivity : ComponentActivity() {
 
     /** Once per cold open. The manual Check for updates in Settings does its own fetch and hands the
      * result straight to the offer, so it never double-requests. The automatic check stays quiet during
-     * a drive, and a skipped version stays skipped. */
+     * a drive. */
     private fun checkForUpdate(fakeCurrent: String?) {
         val current = fakeCurrent ?: BuildConfig.VERSION_NAME
         Updater.clean(this)

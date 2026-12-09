@@ -54,14 +54,6 @@ adb logcat -d -s AndroidRuntime:E > $OUT/crash-after-update.txt 2>&1
 dump | grep -o 'text="[^"]*"' > $OUT/u-failed.txt
 ls -la /data/data/$P/cache/updates 2>&1 | head -3; adb shell run-as $P ls cache/updates > $OUT/u-cache-after-fail.txt 2>&1
 
-# Skip this version, then a cold open must stay quiet
-reset
-adb shell am start -n $P/.MainActivity --ez demo true --es screen home --es updatecheck 0.0.1; sleep 10
-tap_text "Skip this version"; sleep 3
-adb shell run-as $P cat shared_prefs/$(adb shell run-as $P ls shared_prefs | head -1 | tr -d "\r") > $OUT/prefs-after-skip.txt 2>&1
-adb shell am force-stop $P
-adb shell am start -n $P/.MainActivity --ez demo true --es screen home --es updatecheck 0.0.1; sleep 10
-shot u-after-skip
 
 # Toggle off, then a cold open must stay quiet
 reset
