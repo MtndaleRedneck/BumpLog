@@ -257,9 +257,7 @@ cat $OUT/v17-restart-tap-lifecycle.txt
 adb shell cmd statusbar collapse
 sleep 1
 # --- Redesign runtime proof: bar styles, feedback row, updates timer, settings scroll rule ---
-# 1.19: Home with the app-icon mark on Report last hit, both looks. The old triangle is gone.
-shot v22-home-mono --ez demo true --es screen home
-shot v22-home-color --ez demo true --es screen home
+# Home with the full-colour app-icon mark on Report last hit.
 shot v22-home-rest --ez demo true --es screen home
 
 # Press feel: hold a finger on Report last hit and capture mid-press. The button must be visibly smaller and
@@ -286,12 +284,10 @@ hold_capture "Report last hit" v22-press-report
 adb shell am force-stop com.bumplog; sleep 1
 adb shell am start -n com.bumplog/.MainActivity --ez demo true --es screen home; sleep 5
 hold_capture "Stats" v22-press-tab
-# Vibrate on press switch and the Report icon setting, plus the colour picker without the bright orange.
+# Vibrate on press switch, plus the colour picker without the bright orange.
 shot v22-settings-appearance --es screen settings
-has_text "Report icon" || { echo "FAIL: Report icon setting missing"; exit 1; }
+if has_text "Report icon"; then echo "FAIL: the Report icon setting should be gone"; exit 1; fi
 has_text "Vibrate on press" || { echo "FAIL: Vibrate on press switch missing"; exit 1; }
-has_text "Monochrome" || { echo "FAIL: Monochrome button missing"; exit 1; }
-has_text "Full color" || { echo "FAIL: Full color button missing"; exit 1; }
 if has_text "Bottom bar"; then echo "FAIL: the Bottom bar chooser should be gone (Compact pill is permanent)"; exit 1; fi
 
 # The feedback row with the more prominent chevron, and the feedback screen itself.
