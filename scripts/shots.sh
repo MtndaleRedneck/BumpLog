@@ -258,9 +258,9 @@ adb shell cmd statusbar collapse
 sleep 1
 # --- Redesign runtime proof: bar styles, feedback row, updates timer, settings scroll rule ---
 # 1.19: Home with the app-icon mark on Report last hit, both looks. The old triangle is gone.
-shot v22-home-mono --ez demo true --es screen home --es reporticon mono
-shot v22-home-color --ez demo true --es screen home --es reporticon color
-shot v22-home-rest --ez demo true --es screen home --es reporticon mono
+shot v22-home-mono --ez demo true --es screen home
+shot v22-home-color --ez demo true --es screen home
+shot v22-home-rest --ez demo true --es screen home
 
 # Press feel: hold a finger on Report last hit and capture mid-press. The button must be visibly smaller and
 # dimmer than in v22-home-rest. The vibrator service log before and after shows whether the tick fired.
@@ -280,11 +280,11 @@ hold_capture() {
   adb shell dumpsys vibrator_manager > $OUT/$2-vibrator-after.txt 2>&1 || true
 }
 adb shell am force-stop com.bumplog; sleep 1
-adb shell am start -n com.bumplog/.MainActivity --ez demo true --es screen home --es reporticon mono; sleep 5
+adb shell am start -n com.bumplog/.MainActivity --ez demo true --es screen home; sleep 5
 hold_capture "Report last hit" v22-press-report
 # Same hold on a bottom tab.
 adb shell am force-stop com.bumplog; sleep 1
-adb shell am start -n com.bumplog/.MainActivity --ez demo true --es screen home --es reporticon mono; sleep 5
+adb shell am start -n com.bumplog/.MainActivity --ez demo true --es screen home; sleep 5
 hold_capture "Stats" v22-press-tab
 # Vibrate on press switch and the Report icon setting, plus the colour picker without the bright orange.
 shot v22-settings-appearance --es screen settings
@@ -412,7 +412,7 @@ print("checked=\"%s\"" % c[0][1].get("checked"))
 ' || { echo "vibrate row state unreadable" >&2; return 1; }
 }
 adb shell am force-stop com.bumplog; sleep 1
-adb shell am start -n com.bumplog/.MainActivity --ez demo true --es screen home --es reporticon mono; sleep 5
+adb shell am start -n com.bumplog/.MainActivity --ez demo true --es screen home; sleep 5
 adb shell input keyevent KEYCODE_TAB; sleep 1
 dump_ui
 FL=$(focused_line)
@@ -450,7 +450,7 @@ tap_text "Vibrate on press"
 V1=$(vibrate_checked) || exit 1; echo "Vibrate on press after tap: $V1"
 [ "$V1" = 'checked="false"' ] || { echo "FAIL: tapping the Vibrate on press row did not switch it off"; exit 1; }
 adb exec-out screencap -p > $OUT/v23-vibrate-off.png
-adb shell am start -n com.bumplog/.MainActivity --ez demo true --es screen home --es reporticon mono; sleep 5
+adb shell am start -n com.bumplog/.MainActivity --ez demo true --es screen home; sleep 5
 M2=$(dev_now) || exit 1; sleep 1
 adb shell input keyevent KEYCODE_TAB; sleep 1
 adb shell input keyevent KEYCODE_DPAD_CENTER; sleep 1

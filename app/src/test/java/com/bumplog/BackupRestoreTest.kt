@@ -50,12 +50,15 @@ class BackupRestoreTest {
 
     @Test
     fun pressSettingRoundTripsThroughBackup() {
-        Prefs.haptics = false
-        val dump = Prefs.dumpAll()
-        assertTrue(dump.has("haptics"))
-        Prefs.haptics = true
-        assertTrue(Prefs.restoreAll(dump) >= 1)
-        assertFalse(Prefs.haptics)
+        val found = Prefs.haptics
+        try {
+            Prefs.haptics = false
+            val dump = Prefs.dumpAll()
+            assertTrue(dump.has("haptics"))
+            Prefs.haptics = true
+            assertTrue(Prefs.restoreAll(dump) >= 1)
+            assertFalse(Prefs.haptics)
+        } finally { Prefs.haptics = found }
     }
 
     @Test
