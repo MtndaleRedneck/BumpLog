@@ -267,12 +267,10 @@ fun Dropdown(label: String, selected: String, options: List<Pair<String, String>
 @Composable
 fun StepperRow(label: String, value: String, onMinus: () -> Unit, onPlus: () -> Unit) {
     val p = LocalPal.current
-    var slotPx by remember { mutableStateOf(0) }
-    var labelSp by remember(label, slotPx) { mutableStateOf(15f) }   // re-measured when the label or the room for it changes
     Row(verticalAlignment = Alignment.CenterVertically) {
-        androidx.compose.material3.Text(label, fontSize = labelSp.sp, color = p.text, maxLines = 1, softWrap = false,
-            modifier = Modifier.weight(1f).padding(end = 6.dp).onSizeChanged { slotPx = it.width },
-            onTextLayout = { if (it.hasVisualOverflow && labelSp > 9f) labelSp -= 0.5f })
+        // The label keeps one size and wraps onto up to three lines; the minus/value/plus controls keep their fixed columns.
+        androidx.compose.material3.Text(label, fontSize = 15.sp, color = p.text, maxLines = 3,
+            modifier = Modifier.weight(1f).padding(end = 6.dp))
         Box(Modifier.size(48.dp).pressFeel(onPress = onMinus).clip(RoundedCornerShape(12.dp)).background(p.tileGradient), contentAlignment = Alignment.Center) { Txt("-", 22, FontWeight.Bold, p.accent) }
         Box(Modifier.width(64.dp), contentAlignment = Alignment.Center) { Txt(value, 15, FontWeight.SemiBold, maxLines = 1, align = androidx.compose.ui.text.style.TextAlign.Center) }
         Box(Modifier.size(48.dp).pressFeel(onPress = onPlus).clip(RoundedCornerShape(12.dp)).background(p.tileGradient), contentAlignment = Alignment.Center) { Txt("+", 22, FontWeight.Bold, p.accent) }
