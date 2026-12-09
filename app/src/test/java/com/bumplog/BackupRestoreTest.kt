@@ -71,6 +71,13 @@ class BackupRestoreTest {
     }
 
     @Test
+    fun retiredLockButtonsKeyInOldBackupIsIgnored() {
+        val old = JSONObject().put("lock_buttons", JSONObject().put("t", "b").put("v", true))
+        assertEquals(0, Prefs.restoreAll(old))
+        assertFalse(Prefs.dumpAll().has("lock_buttons"))
+    }
+
+    @Test
     fun bottomBarStyleRoundTripsAndRejectsUnknown() {
         val found = Prefs.navStyle
         try {
