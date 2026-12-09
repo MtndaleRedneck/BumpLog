@@ -1,3 +1,10 @@
+BumpLog 1.21.7
+
+December 9, 2026.
+
+Changed:
+- Settings captions next to the minus and plus buttons now split their words evenly across lines, so "Turn off when not driving" reads "Turn off when / not driving" instead of leaving "driving" alone on the second line.
+
 BumpLog 1.21.6
 
 December 9, 2026.

@@ -261,7 +261,7 @@ fun Dropdown(label: String, selected: String, options: List<Pair<String, String>
 }
 
 /** A label with minus and plus buttons, without a card around it, so several can share one card.
- *  The value sits in a fixed-width slot and the label keeps its size and wraps onto up to three lines, so the minus
+ *  The value sits in a fixed-width slot and the label keeps its size and wraps onto up to three lines with the words split evenly across them (no lone last word), so the minus
  *  buttons line up in one column down the card, and the plus buttons in another. */
 @Composable
 fun StepperRow(label: String, value: String, onMinus: () -> Unit, onPlus: () -> Unit) {
@@ -269,6 +269,7 @@ fun StepperRow(label: String, value: String, onMinus: () -> Unit, onPlus: () -> 
     Row(verticalAlignment = Alignment.CenterVertically) {
         // The label keeps one size and wraps onto up to three lines; the minus/value/plus controls keep their fixed columns.
         androidx.compose.material3.Text(label, fontSize = 15.sp, color = p.text, maxLines = 3,
+            style = androidx.compose.ui.text.TextStyle(lineBreak = androidx.compose.ui.text.style.LineBreak.Heading),
             modifier = Modifier.weight(1f).padding(end = 6.dp))
         Box(Modifier.size(48.dp).pressFeel(onPress = onMinus).clip(RoundedCornerShape(12.dp)).background(p.tileGradient), contentAlignment = Alignment.Center) { Txt("-", 22, FontWeight.Bold, p.accent) }
         Box(Modifier.width(64.dp), contentAlignment = Alignment.Center) { Txt(value, 15, FontWeight.SemiBold, maxLines = 1, align = androidx.compose.ui.text.style.TextAlign.Center) }
