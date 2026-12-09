@@ -157,7 +157,6 @@ class MainActivity : ComponentActivity() {
             val st = Live.state.value
             if (st.running && st.gps && st.speedMph >= Prefs.minSpeedMph) return@launch
             if (info == null) return@launch
-            if (info.versionName == Prefs.skippedUpdate) return@launch
             updateUi = UpdateUi.Offer(info)
         }
     }
@@ -454,8 +453,6 @@ class MainActivity : ComponentActivity() {
                             }
                             Spacer(Modifier.height(8.dp))
                             Text("Android will ask you to confirm the install.")
-                            Spacer(Modifier.height(4.dp))
-                            TextButton({ Prefs.skippedUpdate = u.info.versionName; updateUi = null }) { Text("Skip this version") }
                         }
                     },
                     confirmButton = { TextButton({ startUpdate(u.info) }) { Text("Update") } },

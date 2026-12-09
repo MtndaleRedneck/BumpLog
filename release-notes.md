@@ -1,3 +1,7 @@
+BumpLog 1.21.3
+
+The update dialog no longer has a Skip this version button: update now or later.
+
 BumpLog 1.21.2
 
 December 8, 2026. Mark spots yourself, pick your own alert sound, and a tidier Home screen.
