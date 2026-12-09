@@ -56,7 +56,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.unit.sp
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
@@ -262,7 +261,7 @@ fun Dropdown(label: String, selected: String, options: List<Pair<String, String>
 }
 
 /** A label with minus and plus buttons, without a card around it, so several can share one card.
- *  The value sits in a fixed-width slot and the label stays on one line (it shrinks to fit), so the minus
+ *  The value sits in a fixed-width slot and the label keeps its size and wraps onto up to three lines, so the minus
  *  buttons line up in one column down the card, and the plus buttons in another. */
 @Composable
 fun StepperRow(label: String, value: String, onMinus: () -> Unit, onPlus: () -> Unit) {
