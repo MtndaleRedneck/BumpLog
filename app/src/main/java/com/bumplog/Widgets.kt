@@ -260,15 +260,20 @@ fun Dropdown(label: String, selected: String, options: List<Pair<String, String>
     }
 }
 
-/** A label with minus and plus buttons, without a card around it, so several can share one card. */
+/** A label with minus and plus buttons, without a card around it, so several can share one card.
+ *  The value sits in a fixed-width slot and the label stays on one line (it shrinks to fit), so the minus
+ *  buttons line up in one column down the card, and the plus buttons in another. */
 @Composable
 fun StepperRow(label: String, value: String, onMinus: () -> Unit, onPlus: () -> Unit) {
     val p = LocalPal.current
+    var labelSp by remember(label) { mutableStateOf(15f) }
     Row(verticalAlignment = Alignment.CenterVertically) {
-        Txt(label, 15, modifier = Modifier.weight(1f))
-        Box(Modifier.size(48.dp).pressFeel(onPress = onMinus).clip(RoundedCornerShape(12.dp)).background(p.tileGradient), contentAlignment = Alignment.Center) { Txt("-", 22, FontWeight.Bold, p.accent) }
-        Txt(value, 15, FontWeight.SemiBold, modifier = Modifier.padding(horizontal = 12.dp))
-        Box(Modifier.size(48.dp).pressFeel(onPress = onPlus).clip(RoundedCornerShape(12.dp)).background(p.tileGradient), contentAlignment = Alignment.Center) { Txt("+", 22, FontWeight.Bold, p.accent) }
+        androidx.compose.material3.Text(label, fontSize = labelSp.sp, color = p.text, maxLines = 1, softWrap = false,
+            modifier = Modifier.weight(1f).padding(end = 6.dp),
+            onTextLayout = { if (it.hasVisualOverflow && labelSp > 10f) labelSp -= 0.5f })
+        Box(Modifier.size(44.dp).pressFeel(onPress = onMinus).clip(RoundedCornerShape(12.dp)).background(p.tileGradient), contentAlignment = Alignment.Center) { Txt("-", 22, FontWeight.Bold, p.accent) }
+        Box(Modifier.width(64.dp), contentAlignment = Alignment.Center) { Txt(value, 15, FontWeight.SemiBold, maxLines = 1, align = androidx.compose.ui.text.style.TextAlign.Center) }
+        Box(Modifier.size(44.dp).pressFeel(onPress = onPlus).clip(RoundedCornerShape(12.dp)).background(p.tileGradient), contentAlignment = Alignment.Center) { Txt("+", 22, FontWeight.Bold, p.accent) }
     }
 }
 
