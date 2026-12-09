@@ -3,7 +3,7 @@ BumpLog 1.21.6
 December 9, 2026.
 
 Changed:
-- Settings captions next to the minus and plus buttons ("Turn off when not driving", "Heads-up distance", "Major-hit alert dismisses after") now wrap onto two or three lines at the normal size instead of being squeezed onto one line. The buttons stay lined up.
+- All Settings captions next to the minus and plus buttons (for example "Turn off when not driving", "Heads-up distance", "Major-hit alert dismisses after") now wrap onto two or three lines at the normal size instead of being squeezed onto one line. The buttons stay lined up.
 - The "Alerts also pop up as a notification with Yes, No, and Warn buttons." line is gone from Settings.
 
 BumpLog 1.21.5
