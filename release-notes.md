@@ -1,6 +1,6 @@
 BumpLog 1.21.3
 
-December 8, 2026. The update dialog no longer has a Skip this version button: update now or later.
+December 9, 2026. The update dialog no longer has a Skip this version button: update now or later.
 
 BumpLog 1.21.2
 
