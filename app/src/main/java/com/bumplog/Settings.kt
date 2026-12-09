@@ -27,6 +27,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.focus.focusProperties
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
@@ -48,13 +50,32 @@ fun SettingsCard(content: @Composable ColumnScope.() -> Unit) = Card(content = c
 fun AddressField(label: String, value: String, onChange: (String) -> Unit) {
     val p = LocalPal.current
     val bad = value.isNotBlank() && !Prefs.isValidEmail(value)
+    val focusManager = LocalFocusManager.current
+    val keyboard = androidx.compose.ui.platform.LocalSoftwareKeyboardController.current
+    val requester = remember { androidx.compose.ui.focus.FocusRequester() }
+    val imeUp = WindowInsets.ime.getBottom(androidx.compose.ui.platform.LocalDensity.current) > 0
+    // The field is dead until tapped: it cannot take focus, so no cursor or handle is ever left on screen. A tap wakes it and
+    // opens the keyboard; when the keyboard closes the field drops focus and goes dead again.
+    var editing by remember { mutableStateOf(false) }
+    var sawKeyboard by remember { mutableStateOf(false) }
     // A field disposed while it still has focus (its screen swapped away) would leave the cursor
     // handle on screen; dropping focus on dispose always takes the handle with it.
-    val focusManager = LocalFocusManager.current
     DisposableEffect(Unit) { onDispose { focusManager.clearFocus() } }
-    OutlinedTextField(value, onChange, label = { Text(label) }, singleLine = true, isError = bad,
-        supportingText = { if (bad) Text("Enter exactly one email address, like name@example.com. Nothing is sent until it is valid.") }, modifier = Modifier.fillMaxWidth(),
-        colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = p.accent, unfocusedBorderColor = p.card2, focusedTextColor = p.text, unfocusedTextColor = p.text, cursorColor = p.accent))
+    LaunchedEffect(editing) { if (editing) { requester.requestFocus(); keyboard?.show() } }
+    LaunchedEffect(imeUp, editing) {
+        if (editing) {
+            if (imeUp) sawKeyboard = true
+            else if (sawKeyboard) { editing = false; sawKeyboard = false; focusManager.clearFocus() }
+        }
+    }
+    Box {
+        OutlinedTextField(value, onChange, label = { Text(label) }, singleLine = true, isError = bad,
+            shape = RoundedCornerShape(14.dp),
+            supportingText = { if (bad) Text("Enter exactly one email address, like name@example.com. Nothing is sent until it is valid.") },
+            modifier = Modifier.fillMaxWidth().focusRequester(requester).focusProperties { canFocus = editing },
+            colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = p.accent, unfocusedBorderColor = p.card2, focusedTextColor = p.text, unfocusedTextColor = p.text, cursorColor = p.accent))
+        if (!editing) Box(Modifier.matchParentSize().clickable(onClickLabel = "Edit $label") { editing = true })
+    }
 }
 
 @SuppressLint("MissingPermission")
@@ -198,7 +219,6 @@ fun SettingsScreen(tick: Int, scroll: androidx.compose.foundation.ScrollState, a
             }
             Spacer(Modifier.height(8.dp))
             AddressField(if (assistant == "CUSTOM") "Email address" else "Your ${if (assistant == "TAB") "Tab" else "Instinct"} address", address) { address = it; Prefs.activeAddress = it }
-            Muted("Saved on this phone only. Picking a preset fills in the address you saved for it.", 12)
         }
         Card(pad = 16.dp) {
             Txt("Set up your assistant", 16, FontWeight.Bold, modifier = Modifier.asHeading())
