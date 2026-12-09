@@ -339,7 +339,7 @@ fun SettingsScreen(tick: Int, scroll: androidx.compose.foundation.ScrollState, a
                 if (result == "You're up to date.") Muted(result, 12)
             }
         }
-        if (confirmWipe) AlertDialog(onDismissRequest = { confirmWipe = false },
+        if (confirmWipe) AlertDialog(shape = RoundedCornerShape(24.dp), containerColor = LocalPal.current.card2, onDismissRequest = { confirmWipe = false },
             confirmButton = { TextButton({ confirmWipe = false; DbQ.run(ctx, fail = { Live.bump(); toast(ctx, "Delete did not finish. Some data may already be gone. Open Settings and Delete again.") }, work = { db -> db.wipeAll(); DamagePhotos.wipeAll(ctx); PendingAsk.clearAll(); DamageMarks.clearAll(); Prefs.wipeLocalExtras(ctx) }) { Live.bump() } }) { Text("Delete") } },
             dismissButton = {
                 Row {

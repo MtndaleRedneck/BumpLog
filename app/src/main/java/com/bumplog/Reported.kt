@@ -41,7 +41,8 @@ fun ReportedScreen(tick: Int, openSpot: (Long) -> Unit) {
 
     markFor?.let { s ->
         AlertDialog(
-            onDismissRequest = { markFor = null },
+            shape = RoundedCornerShape(24.dp), containerColor = LocalPal.current.card2,
+                        onDismissRequest = { markFor = null },
             title = { M3Text(s.title) },
             text = {
                 Column {
@@ -55,11 +56,13 @@ fun ReportedScreen(tick: Int, openSpot: (Long) -> Unit) {
                             // Back to waiting: clears an earlier Fixed / Unclear response / Won't fix mark.
                             onClick = { markFor = null; DbQ.run(ctx, work = { it.markOutcome(s.id, "NONE", 0) }) { Live.bump() } },
                             modifier = Modifier.weight(1f),
+                            shape = RoundedCornerShape(14.dp),
                             border = BorderStroke(1.dp, p.text),
                         ) { M3Text("Waiting on the city", color = p.text) }
                         OutlinedButton(
                             onClick = { markFor = null; DbQ.run(ctx, work = { it.markOutcome(s.id, "FIXED", System.currentTimeMillis()) }) { Live.bump() } },
                             modifier = Modifier.weight(1f),
+                            shape = RoundedCornerShape(14.dp),
                             border = BorderStroke(1.dp, fixedGreen),
                         ) { M3Text("Fixed", color = fixedGreen) }
                     }
@@ -68,11 +71,13 @@ fun ReportedScreen(tick: Int, openSpot: (Long) -> Unit) {
                         OutlinedButton(
                             onClick = { markFor = null; DbQ.run(ctx, work = { it.markOutcome(s.id, "UNCLEAR", System.currentTimeMillis()) }) { Live.bump() } },
                             modifier = Modifier.weight(1f),
+                            shape = RoundedCornerShape(14.dp),
                             border = BorderStroke(1.dp, p.yellow),
                         ) { M3Text("Unclear response", color = p.yellow) }
                         OutlinedButton(
                             onClick = { markFor = null; DbQ.run(ctx, work = { it.markOutcome(s.id, "WONTFIX", System.currentTimeMillis()) }) { Live.bump() } },
                             modifier = Modifier.weight(1f),
+                            shape = RoundedCornerShape(14.dp),
                             border = BorderStroke(1.dp, p.danger),
                         ) { M3Text("Won't fix", color = p.danger) }
                     }

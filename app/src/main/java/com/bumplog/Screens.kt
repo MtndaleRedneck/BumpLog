@@ -445,7 +445,7 @@ fun ReviewScreen(live: LiveState, openSpot: (Long) -> Unit, openSetup: () -> Uni
             Txt("Top", 15, FontWeight.Bold)
         }
     }
-    SnackbarHost(snack, Modifier.align(Alignment.BottomCenter))
+    SnackbarHost(snack, Modifier.align(Alignment.BottomCenter)) { data -> androidx.compose.material3.Snackbar(data, shape = RoundedCornerShape(14.dp), containerColor = p.card2, contentColor = p.text) }
     }
 }
 
@@ -503,7 +503,7 @@ fun SpotScreen(spotId: Long, tick: Int, back: () -> Unit, openDamage: (Long) -> 
             // Mark fixed lives in this menu, and only for a confirmed spot.
             if (spot.review == "CONFIRMED") Box(Modifier.align(Alignment.CenterEnd)) {
                 IconButton({ menuOpen = true }) { Icon(Icons.Default.MoreVert, "More actions", tint = p.muted) }
-                DropdownMenu(menuOpen, { menuOpen = false }, modifier = Modifier.background(p.card2)) {
+                DropdownMenu(menuOpen, { menuOpen = false }, shape = RoundedCornerShape(14.dp), modifier = Modifier.background(p.card2)) {
                     DropdownMenuItem(text = { Txt("Mark fixed", 16) }, onClick = { menuOpen = false; confirmFixed = true })
                 }
             }
@@ -532,7 +532,7 @@ fun SpotScreen(spotId: Long, tick: Int, back: () -> Unit, openDamage: (Long) -> 
             var confirmCancel by remember { mutableStateOf(false) }
             DestructiveButton("Cancel report") { confirmCancel = true }
             if (confirmCancel)
-                AlertDialog(onDismissRequest = { confirmCancel = false },
+                AlertDialog(shape = RoundedCornerShape(24.dp), containerColor = LocalPal.current.card2, onDismissRequest = { confirmCancel = false },
                     title = { Text("Cancel this report?") },
                     text = { Text("It won't be emailed, now or at the end of a drive. The spot stays on your phone as dismissed, and you can restore it from this screen.") },
                     confirmButton = { TextButton({
@@ -549,7 +549,7 @@ fun SpotScreen(spotId: Long, tick: Int, back: () -> Unit, openDamage: (Long) -> 
         if (spot.review == "DISMISSED" || spot.review == "FIXED")
             BigButton("Restore this spot", Icons.Default.Check, filled = false) { DbQ.runOnce(ctx, spotBusy, work = { d -> d.setReview(spot.id, "PENDING"); d.setWarn(spot.id, spot.severe); d.update(spot.id, "fixed_after_report" to false, "fixed_ts" to 0L) }) { spotBusy.value = false; Live.bump() } }
         if (confirmFixed)
-            AlertDialog(onDismissRequest = { confirmFixed = false },
+            AlertDialog(shape = RoundedCornerShape(24.dp), containerColor = LocalPal.current.card2, onDismissRequest = { confirmFixed = false },
                 title = { Text("Mark as fixed?") },
                 text = { Text("It stops warning you. You can restore it any time from this screen.") },
                 confirmButton = { TextButton({ confirmFixed = false; DbQ.runOnce(ctx, spotBusy, work = { it.markFixed(spot.id, System.currentTimeMillis()) }) { Celebrate.trigger(); Live.bump(); back() } }) { Text("Mark fixed") } },
@@ -630,7 +630,7 @@ fun DamageScreen(preSpot: Long, tick: Int, back: () -> Unit, openQueue: () -> Un
         // handle on screen; dropping focus on dispose always takes the handle with it.
         val focusManager = LocalFocusManager.current
         DisposableEffect(Unit) { onDispose { focusManager.clearFocus() } }
-        OutlinedTextField(note, { note = it }, label = { Text("Notes (optional)") }, modifier = Modifier.fillMaxWidth(),
+        OutlinedTextField(note, { note = it }, shape = RoundedCornerShape(14.dp), label = { Text("Notes (optional)") }, modifier = Modifier.fillMaxWidth(),
             colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = p.accent, unfocusedBorderColor = p.card2, focusedTextColor = p.text, unfocusedTextColor = p.text, cursorColor = p.accent))
         Txt("Photos", 16, FontWeight.Bold)
         Muted(if (photos.isEmpty()) "Optional. Add them now, or choose to send at the end of the drive and add them then." else "${photos.size} photo(s) added.", 13)
