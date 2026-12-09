@@ -85,7 +85,6 @@ fun SettingsScreen(tick: Int, scroll: androidx.compose.foundation.ScrollState, a
     var tone by remember { mutableStateOf(Prefs.tone) }
     var toneTitle by remember { mutableStateOf(Prefs.toneCustomTitle) }
     var voice by remember { mutableStateOf(Prefs.voice) }
-    var lock by remember { mutableStateOf(Prefs.lockButtons) }
     var hitTimeout by remember { mutableStateOf(Prefs.hitTimeoutSec.toString()) }
     var car by remember { mutableStateOf(Prefs.carAddress) }
     var batt by remember { mutableStateOf(batteryDone(ctx)) }
@@ -180,8 +179,6 @@ fun SettingsScreen(tick: Int, scroll: androidx.compose.foundation.ScrollState, a
                 { hitTimeout = hitSteps[(hitIdx - 1).coerceAtLeast(0)]; Prefs.hitTimeoutSec = hitTimeout.toInt() },
                 { hitTimeout = hitSteps[(hitIdx + 1).coerceAtMost(hitSteps.lastIndex)]; Prefs.hitTimeoutSec = hitTimeout.toInt() })
             Spacer(Modifier.height(4.dp))
-            ToggleRow("Lock buttons while moving", lock, "Alerts show no buttons above the minimum speed.") { lock = it; Prefs.lockButtons = it }
-            Spacer(Modifier.height(8.dp))
             Muted("Alerts also pop up as a notification with Yes, No, and Warn buttons.", 12)
         }
         Card(Modifier.pressFeel(onPress = { openVoice() }), pad = 16.dp) {

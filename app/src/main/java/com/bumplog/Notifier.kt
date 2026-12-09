@@ -108,7 +108,7 @@ object Notifier {
         ctx.getSystemService(NotificationManager::class.java).notify(ID_FOREGROUND, foreground(ctx, Live.state.value))
     }
 
-    fun severe(ctx: Context, s: Spot, moving: Boolean) {
+    fun severe(ctx: Context, s: Spot) {
         val nm = ctx.getSystemService(NotificationManager::class.java)
         val b = NotificationCompat.Builder(ctx, CH_ALERT)
             .setSmallIcon(R.drawable.ic_stat)
@@ -117,12 +117,9 @@ object Notifier {
             .setPriority(NotificationCompat.PRIORITY_MAX).setCategory(NotificationCompat.CATEGORY_ALARM)
             .setAutoCancel(true).setContentIntent(openApp(ctx, s.id)).setColor(0xFFFF5228.toInt())
         if (Prefs.hitTimeoutSec > 0) b.setTimeoutAfter(Prefs.hitTimeoutSec * 1000L)
-        val showButtons = !(Prefs.lockButtons && moving)
-        if (showButtons) {
-            b.addAction(0, "Log it", logIt(ctx, s.id))
-            b.addAction(0, "Ignore", action(ctx, ActionReceiver.NO, s.id))
-            b.addAction(0, "Warn me here forever", action(ctx, ActionReceiver.WARN, s.id))
-        }
+        b.addAction(0, "Log it", logIt(ctx, s.id))
+        b.addAction(0, "Ignore", action(ctx, ActionReceiver.NO, s.id))
+        b.addAction(0, "Warn me here forever", action(ctx, ActionReceiver.WARN, s.id))
         nm.notify("hit", s.id.toInt(), b.build())
     }
 

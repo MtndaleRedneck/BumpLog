@@ -13,7 +13,7 @@ object Testing {
     fun majorHit(ctx: Context) {
         Notifier.channels(ctx)
         val s = Db.get(ctx).addTestSpot(DefectType.POTHOLE, confirmed = false, severity = "MAJOR", fileTrip = false, maxG = 1.6f)
-        Notifier.severe(ctx, s, false)
+        Notifier.severe(ctx, s)
         Sound.play(ctx, "Bump detected.", true, "hit")
     }
 
