@@ -253,7 +253,7 @@ fun Dropdown(label: String, selected: String, options: List<Pair<String, String>
             Column(Modifier.weight(1f)) { if (label.isNotBlank()) Muted(label, 11); Txt(shown, 15, FontWeight.Medium) }
             Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = p.text, modifier = Modifier.size(28.dp).graphicsLayer(rotationZ = 90f))
         }
-        DropdownMenu(open, { open = false }, modifier = Modifier.background(p.card2)) {
+        DropdownMenu(open, { open = false }, shape = RoundedCornerShape(14.dp), modifier = Modifier.background(p.card2)) {
             options.forEach { (k, v) ->
                 DropdownMenuItem(text = { Txt(v, 16) }, onClick = { open = false; onPick(k) })
             }

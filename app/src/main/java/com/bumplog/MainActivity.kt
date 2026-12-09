@@ -367,7 +367,8 @@ class MainActivity : ComponentActivity() {
             if (spR == null) Unit   // still reading: show nothing yet, and do not treat "not read" as "no such spot"
             else if (sp == null || sp.review == "FIXED") confirmFixed = null
             else AlertDialog(
-                onDismissRequest = { confirmFixed = null },
+            shape = RoundedCornerShape(24.dp), containerColor = LocalPal.current.card2,
+                            onDismissRequest = { confirmFixed = null },
                 title = { Text("Mark as fixed?") },
                 text = { Text("${sp.title}. No impact was detected there on recent passes. Marking it fixed stops warnings for it. You can restore it any time from its screen.") },
                 confirmButton = { TextButton({ confirmFixed = null; DbQ.run(this@MainActivity, work = { it.markFixed(id, System.currentTimeMillis()) }) { Notifier.cancel(this@MainActivity, "fixed", id.toInt()); Celebrate.trigger(); Live.bump() } }) { Text("Mark fixed") } },
@@ -376,7 +377,8 @@ class MainActivity : ComponentActivity() {
         }
         askSent?.let { ids ->
             if (askCancel) AlertDialog(
-                onDismissRequest = { askCancel = false },
+            shape = RoundedCornerShape(24.dp), containerColor = LocalPal.current.card2,
+                            onDismissRequest = { askCancel = false },
                 title = { Text(if (ids.size == 1) "Cancel this report?" else "Cancel these reports?") },
                 text = { Text(if (ids.size == 1) "It won't be emailed, now or at the end of a drive. If a draft is still open in your mail app, delete it there. The spot stays on your phone as dismissed, and you can restore it from its screen."
                     else "They won't be emailed, now or at the end of a drive. If a draft is still open in your mail app, delete it there. Each spot stays on your phone as dismissed, and you can restore it from its screen.") },
@@ -393,7 +395,8 @@ class MainActivity : ComponentActivity() {
                 dismissButton = { TextButton({ askCancel = false }) { Text("Back") } },
             )
             else AlertDialog(
-                onDismissRequest = {
+            shape = RoundedCornerShape(24.dp), containerColor = LocalPal.current.card2,
+                            onDismissRequest = {
                     // Same as "Not yet": hiding the dialog without a yes rolls a "Report
                     // again" back and clears the pending state, so a later mail handoff
                     // can't silently overwrite the rollback snapshot.
@@ -433,7 +436,8 @@ class MainActivity : ComponentActivity() {
         updateUi?.let { u ->
             when (u) {
                 is UpdateUi.Offer -> AlertDialog(
-                    onDismissRequest = { updateUi = null },
+            shape = RoundedCornerShape(24.dp), containerColor = LocalPal.current.card2,
+                                onDismissRequest = { updateUi = null },
                     title = { Text("BumpLog ${u.info.versionName} is available") },
                     text = {
                         Column {
@@ -458,13 +462,15 @@ class MainActivity : ComponentActivity() {
                     dismissButton = { TextButton({ updateUi = null }) { Text("Later") } },
                 )
                 is UpdateUi.Downloading -> AlertDialog(
-                    onDismissRequest = {},
+            shape = RoundedCornerShape(24.dp), containerColor = LocalPal.current.card2,
+                                onDismissRequest = {},
                     title = { Text("Downloading ${u.info.versionName}") },
                     text = { androidx.compose.material3.LinearProgressIndicator(progress = { u.progress }, modifier = Modifier.fillMaxWidth()) },
                     confirmButton = { TextButton({ updateJob?.cancel() }) { Text("Cancel") } },
                 )
                 is UpdateUi.Failed -> AlertDialog(
-                    onDismissRequest = { updateUi = null },
+            shape = RoundedCornerShape(24.dp), containerColor = LocalPal.current.card2,
+                                onDismissRequest = { updateUi = null },
                     title = { Text("Update not installed") },
                     text = { Text(u.message) },
                     confirmButton = { TextButton({ updateUi = null }) { Text("OK") } },
@@ -475,7 +481,8 @@ class MainActivity : ComponentActivity() {
             val ctx = this@MainActivity
             when (pl) {
                 is PendingLink.Setup -> AlertDialog(
-                    onDismissRequest = { pendingLink = null },
+            shape = RoundedCornerShape(24.dp), containerColor = LocalPal.current.card2,
+                                onDismissRequest = { pendingLink = null },
                     title = { Text("Use this address?") },
                     text = { Text("A link wants to set your reports address to ${pl.email} (${pl.assistant.lowercase()}). Reports will be emailed there. Only accept if you started this setup.") },
                     confirmButton = { TextButton({ Prefs.assistant = pl.assistant; Prefs.activeAddress = pl.email; pendingLink = null; Live.bump() }) { Text("Use address") } },
@@ -484,7 +491,8 @@ class MainActivity : ComponentActivity() {
             }
         }
         if (guideOffer) AlertDialog(
-            onDismissRequest = { guideOffer = false },
+            shape = RoundedCornerShape(24.dp), containerColor = LocalPal.current.card2,
+                        onDismissRequest = { guideOffer = false },
             title = { Text("The report email changed") },
             text = { Text("BumpLog has new instructions for your assistant. Send it the new setup email? It is the assistant guide.") },
             confirmButton = { TextButton({ Prefs.guideSeen = Reports.GUIDE_VERSION; guideOffer = false; if (sendSetupMail(this@MainActivity)) stack = listOf(Screen.Setup) }) { Text("Send") } },

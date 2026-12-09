@@ -67,7 +67,7 @@ fun BugReportScreen(done: () -> Unit) {
             // handle on screen; dropping focus on dispose always takes the handle with it.
             val focusManager = LocalFocusManager.current
             DisposableEffect(Unit) { onDispose { focusManager.clearFocus() } }
-            OutlinedTextField(text, { text = it.take(MAX_TEXT) }, label = { Text("Your message") }, minLines = 4, modifier = Modifier.fillMaxWidth(),
+            OutlinedTextField(text, { text = it.take(MAX_TEXT) }, shape = androidx.compose.foundation.shape.RoundedCornerShape(14.dp), label = { Text("Your message") }, minLines = 4, modifier = Modifier.fillMaxWidth(),
                 colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = p.accent, unfocusedBorderColor = p.card2, focusedTextColor = p.text, unfocusedTextColor = p.text, cursorColor = p.accent))
         }
         Card {
