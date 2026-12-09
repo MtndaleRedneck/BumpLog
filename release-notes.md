@@ -6,6 +6,7 @@ Changed:
 - The "Lock buttons while moving" setting is gone. Hit alerts always show their buttons.
 - Settings steppers line up: the minus buttons share one column, the plus buttons share another, and "Turn off when not driving" stays on one line.
 - The assistant address box is rounded like the rest of the app, stays inactive until you tap it (no stuck cursor), and goes inactive again when the keyboard closes. The "Saved on this phone only" caption in Settings is gone.
+- Shorter text on the "Set up your assistant" and "Car Bluetooth prompts" cards.
 
 BumpLog 1.21.4
 
