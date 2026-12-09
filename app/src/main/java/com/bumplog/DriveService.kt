@@ -283,7 +283,7 @@ class DriveService : Service(), SensorEventListener, LocationListener {
         if (spot.address.isBlank()) try { io.execute { lookupAddress(spot) } } catch (e: Exception) { }
         val quiet = guess == DefectType.RUMBLE || spot.type == DefectType.RUMBLE
         if (ev.peakG >= Prefs.severeG && !quiet && spot.review != "DISMISSED" && !(spot.typeUser && spot.review == "CONFIRMED")) {
-            Notifier.severe(this, spot, true)
+            Notifier.severe(this, spot)
             Sound.play(this, "Bump detected.", true, "hit")
         }
     }
