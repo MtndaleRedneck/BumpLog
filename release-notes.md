@@ -4,6 +4,7 @@ December 9, 2026.
 
 Changed:
 - The "Lock buttons while moving" setting is gone. Hit alerts always show their buttons.
+- Settings steppers line up: the minus buttons share one column, the plus buttons share another, and "Turn off when not driving" stays on one line.
 
 BumpLog 1.21.4
 
