@@ -266,6 +266,12 @@ fun defaultTickFraction(default: Float, min: Float, max: Float): Float = ((defau
 /** True when a drag moved the value onto the default from somewhere else (the moment for the light haptic tick). */
 fun landedOnDefault(old: Float, new: Float, default: Float): Boolean = new != old && Math.abs(new - default) < 0.001f
 
+/** A raw drag value rounded onto the 0.05 grid the settings commit, so the haptic judges the same value that gets stored. */
+fun steppedValue(raw: Float): Float = Math.round(raw * 20) / 20f
+
+/** The haptic decision for one drag event: the committed value is [current], the slider reports [raw]; ticks once, on arriving at the default from another stored value. */
+fun dragTicksDefault(current: Float, raw: Float, default: Float): Boolean = landedOnDefault(current, steppedValue(raw), default)
+
 /**
  * A slider with a thin light tick on the track at its default value, drawn apart from the thumb so it stays visible when the thumb
  * moves away (the thumb is the tall green bar). The tick is drawn in the track slot, so it uses the same width the thumb travels
@@ -280,7 +286,7 @@ fun DefaultMarkSlider(value: Float, onValueChange: (Float) -> Unit, valueRange: 
     val colors = SliderDefaults.colors(thumbColor = p.accent, activeTrackColor = p.accent, inactiveTrackColor = p.card2)
     val frac = defaultTickFraction(default, valueRange.start, valueRange.endInclusive)
     Slider(value, { v ->
-        if (landedOnDefault(value, v, default) && Prefs.haptics) view.performHapticFeedback(android.view.HapticFeedbackConstants.CLOCK_TICK)
+        if (dragTicksDefault(value, v, default) && Prefs.haptics) view.performHapticFeedback(android.view.HapticFeedbackConstants.CLOCK_TICK)
         onValueChange(v)
     }, valueRange = valueRange, colors = colors,
         track = { st ->
