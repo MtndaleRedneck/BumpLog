@@ -4,6 +4,7 @@ December 9, 2026.
 
 Changed:
 - Settings captions next to the minus and plus buttons now split their words evenly across lines, so "Turn off when not driving" reads "Turn off when / not driving" instead of leaving "driving" alone on the second line.
+- Sensitivity and Severe hit level now show a thin tick on the slider bar at the default (0.85g and 1.30g), separate from the handle, and the phone gives a light tick when the handle lands on the default. Ranges and step size are unchanged.
 
 BumpLog 1.21.6
 
