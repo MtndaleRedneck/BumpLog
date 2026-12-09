@@ -222,7 +222,7 @@ fun SettingsScreen(tick: Int, scroll: androidx.compose.foundation.ScrollState, a
         }
         Card(pad = 16.dp) {
             Txt("Set up your assistant", 16, FontWeight.Bold, modifier = Modifier.asHeading())
-            Muted("Copy the BumpLog guide into your own AI chat, or send the setup email again - it carries the full guide. After the setup email, your assistant checks that it was really you.", 12)
+            Muted("Copy the BumpLog guide into your own AI chat, or send the setup email again.", 12)
             Spacer(Modifier.height(8.dp))
             SmallButton("Copy assistant guide", Modifier.fillMaxWidth()) {
                 val cm = ctx.getSystemService(android.content.ClipboardManager::class.java)
@@ -233,7 +233,7 @@ fun SettingsScreen(tick: Int, scroll: androidx.compose.foundation.ScrollState, a
             SmallButton("Resend setup email", Modifier.fillMaxWidth()) { if (sendSetupMail(ctx)) openSetup() }
         }
         SettingsCard {
-            ToggleRow("Car Bluetooth prompts", auto, "Start logging when your car connects, stop when it disconnects. Off by default.") { auto = it; Prefs.autoStart = it }
+            ToggleRow("Car Bluetooth prompts", auto, "Start logging when your car connects, stop when it disconnects.") { auto = it; Prefs.autoStart = it }
             if (auto && cars.isNotEmpty()) {
                 Spacer(Modifier.height(8.dp))
                 Dropdown("Car", car, listOf("" to "Choose your car") + cars) { car = it; Prefs.carAddress = it; Prefs.carName = cars.firstOrNull { c -> c.first == it }?.second ?: "" }
