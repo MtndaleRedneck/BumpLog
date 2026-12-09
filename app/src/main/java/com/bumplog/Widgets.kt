@@ -260,6 +260,40 @@ fun Dropdown(label: String, selected: String, options: List<Pair<String, String>
     }
 }
 
+/** Where a slider's default sits along its track, 0..1. */
+fun defaultTickFraction(default: Float, min: Float, max: Float): Float = ((default - min) / (max - min)).coerceIn(0f, 1f)
+
+/** True when a drag moved the value onto the default from somewhere else (the moment for the light haptic tick). */
+fun landedOnDefault(old: Float, new: Float, default: Float): Boolean = new != old && Math.abs(new - default) < 0.001f
+
+/**
+ * A slider with a thin light tick on the track at its default value, drawn apart from the thumb so it stays visible when the thumb
+ * moves away (the thumb is the tall green bar). The tick is drawn in the track slot, so it uses the same width the thumb travels
+ * across. No snapping: values still move in whatever steps [onValueChange] applies; a light haptic tick fires when the value lands
+ * on the default (when Vibrate on press is on).
+ */
+@Composable
+fun DefaultMarkSlider(value: Float, onValueChange: (Float) -> Unit, valueRange: ClosedFloatingPointRange<Float>, default: Float) {
+    val p = LocalPal.current
+    val view = LocalView.current
+    val colors = SliderDefaults.colors(thumbColor = p.accent, activeTrackColor = p.accent, inactiveTrackColor = p.card2)
+    val frac = defaultTickFraction(default, valueRange.start, valueRange.endInclusive)
+    Slider(value, { v ->
+        if (landedOnDefault(value, v, default) && Prefs.haptics) view.performHapticFeedback(android.view.HapticFeedbackConstants.CLOCK_TICK)
+        onValueChange(v)
+    }, valueRange = valueRange, colors = colors,
+        track = { st ->
+            Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                SliderDefaults.Track(st, colors = colors)
+                Canvas(Modifier.matchParentSize()) {
+                    val x = size.width * frac
+                    val half = 15.dp.toPx()
+                    drawLine(p.text.copy(alpha = 0.75f), Offset(x, size.height / 2 - half), Offset(x, size.height / 2 + half), strokeWidth = 2.dp.toPx(), cap = androidx.compose.ui.graphics.StrokeCap.Round)
+                }
+            }
+        })
+}
+
 /** A label with minus and plus buttons, without a card around it, so several can share one card.
  *  The value sits in a fixed-width slot and the label keeps its size and wraps onto up to three lines with the words split evenly across them (no lone last word), so the minus
  *  buttons line up in one column down the card, and the plus buttons in another. */

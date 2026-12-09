@@ -152,12 +152,10 @@ fun SettingsScreen(tick: Int, scroll: androidx.compose.foundation.ScrollState, a
 
         SettingsCard {
             Row(verticalAlignment = Alignment.CenterVertically) { Txt("Sensitivity", 16, FontWeight.Bold, modifier = Modifier.asHeading()); Spacer(Modifier.width(10.dp)); Muted("0.85 default", 12, Modifier.weight(1f)); Txt("%.2fg".format(cutoff), 16, FontWeight.Bold, p.accent) }
-            Slider(cutoff, { cutoff = Math.round(it * 20) / 20f; Prefs.cutoffG = cutoff }, valueRange = 0.3f..1.6f,
-                colors = SliderDefaults.colors(thumbColor = p.accent, activeTrackColor = p.accent, inactiveTrackColor = p.card2))
+            DefaultMarkSlider(cutoff, { cutoff = Math.round(it * 20) / 20f; Prefs.cutoffG = cutoff }, 0.3f..1.6f, 0.85f)
             Spacer(Modifier.height(12.dp))
             Row(verticalAlignment = Alignment.CenterVertically) { Txt("Severe hit level", 15, FontWeight.Bold); Spacer(Modifier.width(10.dp)); Muted("1.30 default", 12, Modifier.weight(1f)); Txt("%.2fg".format(severe), 15, FontWeight.Bold, p.accent) }
-            Slider(severe, { severe = Math.round(it * 20) / 20f; Prefs.severeG = severe }, valueRange = 0.8f..2.5f,
-                colors = SliderDefaults.colors(thumbColor = p.accent, activeTrackColor = p.accent, inactiveTrackColor = p.card2))
+            DefaultMarkSlider(severe, { severe = Math.round(it * 20) / 20f; Prefs.severeG = severe }, 0.8f..2.5f, 1.30f)
         }
         SettingsCard {
             Txt("Driving", 16, FontWeight.Bold, modifier = Modifier.asHeading())
