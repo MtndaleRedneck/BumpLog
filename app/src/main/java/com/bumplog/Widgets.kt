@@ -272,6 +272,7 @@ fun landedOnDefault(old: Float, new: Float, default: Float): Boolean = new != ol
  * across. No snapping: values still move in whatever steps [onValueChange] applies; a light haptic tick fires when the value lands
  * on the default (when Vibrate on press is on).
  */
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable
 fun DefaultMarkSlider(value: Float, onValueChange: (Float) -> Unit, valueRange: ClosedFloatingPointRange<Float>, default: Float) {
     val p = LocalPal.current
