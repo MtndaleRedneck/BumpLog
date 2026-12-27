@@ -1,3 +1,11 @@
+BumpLog 1.21.8
+
+December 27, 2026.
+
+Changed:
+- The guide link in report emails now points to this version of the guide.
+- Updated to the newest app building blocks.
+
 BumpLog 1.21.7
 
 December 9, 2026.
