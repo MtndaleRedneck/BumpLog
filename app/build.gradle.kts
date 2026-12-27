@@ -5,7 +5,11 @@ plugins {
 
 android {
     namespace = "com.bumplog"
-    compileSdk = 37
+    compileSdk {
+        version = release(37) {
+            minorApiLevel = 2
+        }
+    }
 
     androidResources { noCompress += "m4a" }
 

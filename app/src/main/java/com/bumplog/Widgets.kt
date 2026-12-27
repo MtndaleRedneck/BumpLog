@@ -285,10 +285,13 @@ fun DefaultMarkSlider(value: Float, onValueChange: (Float) -> Unit, valueRange: 
     val view = LocalView.current
     val colors = SliderDefaults.colors(thumbColor = p.accent, activeTrackColor = p.accent, inactiveTrackColor = p.card2)
     val frac = defaultTickFraction(default, valueRange.start, valueRange.endInclusive)
-    Slider(value, { v ->
+    // Same state handling the old value-based Slider did internally (removed for custom tracks in Material 3 1.5).
+    val state = remember(valueRange) { androidx.compose.material3.SliderState(value, 0, valueRange) }
+    state.value = value
+    Slider(state, { v ->
         if (dragTicksDefault(value, v, default) && Prefs.haptics) view.performHapticFeedback(android.view.HapticFeedbackConstants.CLOCK_TICK)
         onValueChange(v)
-    }, valueRange = valueRange, colors = colors,
+    }, colors = colors,
         track = { st ->
             Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
                 SliderDefaults.Track(st, colors = colors)
