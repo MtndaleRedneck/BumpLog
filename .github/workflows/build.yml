@@ -344,6 +344,8 @@ jobs:
           fi
           umask 077
           printf '%s' "$PG_PATTERNS" > "$RUNNER_TEMP/pg.txt"
+          # The first name alone is public. Full names, emails, notes and longer forms still block.
+          printf '\nALLOW\tname\tfirst-name\t%s\n' '(?<![\w.@+-])(?<!per )(?<!as )(?<!said )(?<!asked )ezzy(?![\w@+-])(?![ \t]+(?-i:[A-Z]))(?![._-]\w)' >> "$RUNNER_TEMP/pg.txt"
           BASE=$(git merge-base "origin/$REF_NAME" HEAD)
           RC=0
           python3 .github/privacy_scan.py "$RUNNER_TEMP/pg.txt" --base "$BASE" --head HEAD || RC=$?
