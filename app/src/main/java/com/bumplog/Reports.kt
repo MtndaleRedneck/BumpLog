@@ -28,7 +28,7 @@ object Reports {
 
     private fun timeOnly(ts: Long): String = SimpleDateFormat("h:mm a", Locale.US).format(Date(ts))
 
-    private fun mapLink(lat: Double, lon: Double) = "https://maps.google.com/?q=%.6f,%.6f".format(lat, lon)
+    private fun mapLink(lat: Double, lon: Double) = "https://maps.google.com/?q=%.6f,%.6f".format(Locale.US, lat, lon)
 
     const val REPO = "https://github.com/MtndaleRedneck/BumpLog"
 

@@ -243,17 +243,34 @@ object Backup {
         return try {
             ctx.contentResolver.openInputStream(created)?.use { ins -> tmp.outputStream().use { ins.copyTo(it) } }
                 ?: return bad()
-            java.util.zip.ZipFile(tmp).use { z ->
-                val names = z.entries().toList().map { it.name }
-                if ("backup.json" !in names) return bad()
-                val buf = ByteArray(65536)
-                for (e in z.entries()) { z.getInputStream(e).use { while (it.read(buf) >= 0) { } } }
-            }
+            if (!readsBack(tmp)) return bad()
             Prefs.lastBackupTs = System.currentTimeMillis()
             prune(ctx, android.net.Uri.parse(Prefs.backupFolder)) // only a backup that read back complete may push older ones out
             noteOutcome(SaveResult.Saved)
         } catch (e: Exception) { bad() } finally { tmp.delete() }
     }
+
+    /**
+     * True only when restore could take this file back: every entry matches its stored checksum
+     * (ZipInputStream checks it, ZipFile does not) and the report data parses as a BumpLog backup.
+     */
+    internal fun readsBack(f: File): Boolean = try {
+        val names = java.util.zip.ZipFile(f).use { z -> z.entries().toList().map { it.name } }
+        var json: ByteArray? = null
+        var read = 0
+        java.util.zip.ZipInputStream(f.inputStream().buffered()).use { z ->
+            val buf = ByteArray(65536)
+            while (true) {
+                val e = z.nextEntry ?: break
+                read++
+                if (e.name == "backup.json") json = z.readAtMost(MAX_JSON + 1)
+                while (z.read(buf) >= 0) { }
+            }
+        }
+        val data = json
+        read == names.size && data != null && data.size <= MAX_JSON &&
+            JSONObject(String(data)).optString("format") == "BumpLog backup"
+    } catch (e: Exception) { false }
 
     /** Keeps the newest backup of each of the last 8 days, and never fewer than the newest 2 files (item 6). Runs only after a new backup wrote cleanly. */
     private fun prune(ctx: Context, treeUri: android.net.Uri) {
@@ -431,7 +448,7 @@ object Backup {
                 val parts = e.name.split("/")
                 when {
                     e.name == "backup.json" -> {
-                        val b = z.getInputStream(e).use { it.readNBytes(MAX_JSON + 1) }
+                        val b = z.getInputStream(e).use { it.readAtMost(MAX_JSON + 1) }
                         if (b.size > MAX_JSON) return RestoreResult.Refused("its report data is over 30 MB")
                         if (!gate.addBytes(b.size.toLong())) return RestoreResult.Refused("it unpacks to more than 1.5 GB")
                         json = try { JSONObject(String(b)) } catch (x: Exception) { return RestoreResult.NotABackup }
@@ -448,7 +465,7 @@ object Backup {
                         photoFiles.add(Triple(parts[1], parts[2], f))
                     }
                     parts.size == 2 && parts[0] == "voice" && parts[1].endsWith(".clip") && Sound.clipPhrases.any { it.first + ".clip" == parts[1] } -> {
-                        val b = z.getInputStream(e).use { it.readNBytes(MAX_VOICE + 1) }
+                        val b = z.getInputStream(e).use { it.readAtMost(MAX_VOICE + 1) }
                         if (b.isNotEmpty()) {
                             if (b.size > MAX_VOICE) return RestoreResult.Refused("a voice clip is over 5 MB")
                             if (!gate.admitVoice(parts[1], b.size)) return RestoreResult.Refused("a voice clip appears twice")

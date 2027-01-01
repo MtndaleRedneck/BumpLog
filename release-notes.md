@@ -1,3 +1,14 @@
+BumpLog 1.22.0
+
+January 1, 2027.
+
+Fixed:
+- A backup now counts as checked only when everything in it reads back correctly.
+- Restoring and importing now work on Android 12.
+- A pothole you marked yourself becomes a normal spot once the phone actually hits it.
+- Importing a spreadsheet no longer drops spots that had no direction.
+- Map links work with any phone language.
+
 BumpLog 1.21.8
 
 December 27, 2026.

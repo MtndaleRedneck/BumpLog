@@ -95,7 +95,7 @@ fun RecordingsScreen(done: () -> Unit) {
             val f = Sound.clipFile(ctx, k)
             val tmp = java.io.File(f.path + ".tmp")
             val n = ctx.contentResolver.openInputStream(uri)?.use { i ->
-                val b = i.readNBytes(5_000_001)
+                val b = i.readAtMost(5_000_001)
                 if (b.size > 5_000_000) -1 else { tmp.writeBytes(b); b.size }
             } ?: -1
             if (n > 0) tmp.copyTo(f, overwrite = true)

@@ -458,7 +458,7 @@ private fun BackupCards() {
                         }
                     }
                 } else {
-                    val b = i.readNBytes(1_000_001)
+                    val b = i.readAtMost(1_000_001)
                     if (b.size > 1_000_000) "That file is over 1 MB, so it was not imported."
                     else {
                         val r = Db.get(ctx).importCsv(String(b))

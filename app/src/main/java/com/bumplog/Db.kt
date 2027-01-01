@@ -189,7 +189,7 @@ class Db private constructor(ctx: Context) : SQLiteOpenHelper(ctx, "spotter.db",
             spotId = near.id
             val maxG = maxOf(near.maxG, h.peakG)
             val v = ContentValues().apply {
-                put("hit_count", near.hitCount + 1); put("max_g", maxG); put("last_ts", h.ts)
+                put("hit_count", if (near.manual) 1 else near.hitCount + 1); put("max_g", maxG); put("last_ts", h.ts)
                 put("drive_id", h.driveId); put("clean_passes", 0)
                 // A spot re-centres on the average of its hits only until its report is handed to the mail app
                 // (the "did the email go out?" ask), not only after "Yes, sent": the handed-off position is what
@@ -199,6 +199,7 @@ class Db private constructor(ctx: Context) : SQLiteOpenHelper(ctx, "spotter.db",
                     put("lat", (near.lat * n + h.lat) / (n + 1)); put("lon", (near.lon * n + h.lon) / (n + 1))
                 }
                 if (!near.typeUser) put("type", guess.name)
+                if (near.manual) put("manual", 0) // the phone has now felt it
                 if (maxG >= Prefs.severeG && near.review != "DISMISSED") put("warn", 1)
             }
             db.update("spots", v, "id=?", arrayOf(spotId.toString()))
@@ -359,7 +360,7 @@ class Db private constructor(ctx: Context) : SQLiteOpenHelper(ctx, "spotter.db",
                 val ts = fmt.parse(c[b + 4].trim())!!.time
                 val lat = num(c[b + 5]); val lon = num(c[b + 6])
                 val hd = num(c[b + 7]); val spd = num(c[b + 8])
-                if (lat !in -90.0..90.0 || lon !in -180.0..180.0 || hd !in 0.0..360.0 || spd !in 0.0..300.0) { bad++; continue }
+                if (lat !in -90.0..90.0 || lon !in -180.0..180.0 || (hd != -1.0 && hd !in 0.0..360.0) || spd !in 0.0..300.0) { bad++; continue }
                 val type = DefectType.parse(c[b + 3].trim()) // old JOINT rows read as Rough stretch
                 val g = num(c[b + 9]).toFloat(); if (g !in 0f..50f) { bad++; continue }
                 val rv = c[b + 1].trim().let { if (it in listOf("PENDING", "CONFIRMED", "DISMISSED", "FIXED")) it else "PENDING" }

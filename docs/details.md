@@ -35,7 +35,7 @@ The built-in natural voice clips were generated with the Kokoro-82M text-to-spee
 
 ## Privacy
 
-- Logging runs on the phone. The app contacts GitHub when you open it to check for a newer version and to download it when you choose Update. We send no account or identifiers with that request, but GitHub sees your IP address like any web request. You can turn it off in Settings > Check for updates, and the app then makes no network requests of its own. The other network use is your mail app sending the email you approve, and the phone's own geocoder naming roads (optional, falls back to coordinates).
+- Logging runs on the phone. The app contacts GitHub when you open it to check for a newer version and to download it when you choose Update. We send no account or identifiers with that request, but GitHub sees your IP address like any web request. The check is always on. The other network use is your mail app sending the email you approve, and the phone's own geocoder naming roads (optional, falls back to coordinates).
 - No accounts, no analytics, no backend. Data is stored in a local database on your phone. Settings > Delete all logged data erases it.
 - The Feedback entry ("General feedback, bugs, and feature suggestions") opens a screen where you see exactly what would be sent before you choose a GitHub issue or the private form. It only adds the app version, Android version, phone model, and display numbers (font scale, screen density, screen size in dp and pixels, and size class). The app does not read or attach your location, saved spots, or logs. Anything else in the report is what you type.
 

@@ -513,7 +513,7 @@ fun SpotScreen(spotId: Long, tick: Int, back: () -> Unit, openDamage: (Long) -> 
                 Txt("%.2fg".format(spot.maxG), 40, FontWeight.Bold, spotColor(spot)); Spacer(Modifier.weight(1f))
                 Chip(Reports.statusLabel(spot)); if (spot.manual) { Spacer(Modifier.width(8.dp)); Chip("Manual", p.muted) }
             }
-            Muted("${spot.hitCount} hit(s)  -  last ${dayTime(spot.lastTs)}  -  ${spot.speedMph.toInt()} mph")
+            Muted((if (spot.manual) "Marked " else "${spot.hitCount} hit(s)  -  last ") + "${dayTime(spot.lastTs)}  -  ${spot.speedMph.toInt()} mph")
             if (spot.manual) Muted("Marked by you on the road - no impact recorded.", 12)
             // The public ref shows once the spot is confirmed: Report # for new reports, the old code for old ones. Raw coordinates stay either way.
             Muted((if (spot.review == "CONFIRMED" || spot.reportStatus != "NONE") spot.ref() + "  -  " else "") + "%.5f, %.5f".format(spot.lat, spot.lon))

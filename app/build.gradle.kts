@@ -17,8 +17,8 @@ android {
         applicationId = "com.bumplog"
         minSdk = 31
         targetSdk = 34
-        versionCode = 37
-        versionName = "1.21.8"
+        versionCode = 38
+        versionName = "1.22.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         // Pins the assistant-guide link in report emails to this version's release tag.
         buildConfigField("String", "GUIDE_REF", "\"v$versionName\"")
