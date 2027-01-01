@@ -187,7 +187,7 @@ object Backup {
         return r
     }
 
-    /** The typed form of [autoSave]: prune runs only after the new backup wrote cleanly (item 6). */
+    /** The typed form of [autoSaveResult]: prune runs only after the new backup wrote cleanly (item 6). */
     fun autoSaveResult(ctx: Context): SaveResult {
         val a = autoSaveAttempt(ctx)
         a.failure?.let { return noteOutcome(it) }
@@ -214,7 +214,7 @@ object Backup {
     }
 
     /**
-     * The typed form of [autoSaveVerified]. The size limits now live in [writeZip] itself, so a backup
+     * The typed form of [autoSaveVerifiedResult]. The size limits now live in [writeZip] itself, so a backup
      * that a restore would reject can never be written, labeled "saved and checked", and then used to
      * gate a delete: the delete flow hears the refusal instead. The read-back below still proves the
      * saved bytes are complete.

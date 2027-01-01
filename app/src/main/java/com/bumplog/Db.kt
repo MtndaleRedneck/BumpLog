@@ -186,7 +186,8 @@ class Db private constructor(ctx: Context) : SQLiteOpenHelper(ctx, "spotter.db",
             val maxG = maxOf(near.maxG, h.peakG)
             val v = ContentValues().apply {
                 put("hit_count", if (near.manual) 1 else near.hitCount + 1); put("max_g", maxG)
-                if (near.manual) put("first_ts", h.ts) // reports show when it was hit, not when it was marked; put("last_ts", h.ts)
+                if (near.manual) put("first_ts", h.ts) // reports show when it was hit, not when it was marked
+                put("last_ts", h.ts)
                 put("drive_id", h.driveId); put("clean_passes", 0)
                 // A spot re-centres on the average of its hits only until its report is handed to the mail app
                 // (the "did the email go out?" ask), not only after "Yes, sent": the handed-off position is what

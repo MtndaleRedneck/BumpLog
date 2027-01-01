@@ -74,11 +74,22 @@ class ShabbosFixesTest {
         assertFalse(after.manual)
         assertEquals(1, after.hitCount)
         assertEquals("time of the real hit", 2000L, after.firstTs)
+        assertEquals(2000L, after.lastTs)
         assertEquals(40.71285, after.lat, 1e-9)
         assertEquals(-74.00605, after.lon, 1e-9)
         assertEquals(100.0, after.heading, 1e-9)
         assertEquals(1, db.readableDatabase.rawQuery("SELECT COUNT(*) FROM hits WHERE spot_id=?", arrayOf(after.id.toString()))
             .use { it.moveToFirst(); it.getInt(0) })
+    }
+
+    @Test fun repeatHitMovesTheLastHitTimeAndKeepsTheFirst() {
+        val db = Db.get(ctx)
+        val hit = Hit(0, 0, 1L, 1000L, 40.7128, -74.006, 90.0, 40f, 1.9f, 0L, 1, DefectType.POTHOLE)
+        db.recordHit(hit, DefectType.POTHOLE)
+        val again = db.recordHit(hit.copy(driveId = 2L, ts = 5000L), DefectType.POTHOLE)
+        assertEquals(2, again.hitCount)
+        assertEquals(1000L, again.firstTs)
+        assertEquals(5000L, again.lastTs)
     }
 
     @Test fun csvImportKeepsASpotWithUnknownHeading() {
