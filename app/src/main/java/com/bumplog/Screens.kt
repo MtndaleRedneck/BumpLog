@@ -126,23 +126,6 @@ internal fun NotLoadedPane(title: String, ls: LoadState, missing: Boolean = fals
 fun spotIcon(s: Spot) = if (s.review == "DISMISSED") Icons.Default.Close else if (s.reportStatus == "SENT") Icons.Default.CheckCircle else if (s.severe) Icons.Default.Warning else Icons.Default.Place
 @Composable fun spotColor(s: Spot): Color { val p = LocalPal.current; return if (s.reportStatus != "SENT" && s.severe) p.yellow else p.text }
 
-@Composable
-fun SpotRow(s: Spot, tag: String? = null, onClick: () -> Unit) {
-    val p = LocalPal.current
-    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(p.cardGradient).clickable(onClick = onClick).padding(14.dp),
-        verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.size(44.dp).clip(RoundedCornerShape(22.dp)).background(p.card2), contentAlignment = Alignment.Center) {
-            Icon(spotIcon(s), null, tint = spotColor(s), modifier = Modifier.size(24.dp))
-        }
-        Spacer(Modifier.width(12.dp))
-        Column(Modifier.weight(1f)) {
-            Txt(s.title, 17, FontWeight.Bold)
-            Muted("${clock(s.lastTs)}  -  ${s.speedMph.toInt()} mph" + if (s.hitCount > 1) "  -  ${s.hitCount} hits" else "")
-        }
-        if (tag != null) Chip(tag) else Txt("%.2fg".format(s.maxG), 17, FontWeight.Bold, spotColor(s))
-    }
-}
-
 // ---------------------------------------------------------------- Home
 
 @Composable

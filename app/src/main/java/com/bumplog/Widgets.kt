@@ -322,26 +322,6 @@ fun StepperRow(label: String, value: String, onMinus: () -> Unit, onPlus: () -> 
 }
 
 @Composable
-fun Stepper(label: String, value: String, onMinus: () -> Unit, onPlus: () -> Unit, note: String? = null) {
-    Card(pad = 16.dp) { StepperRow(label, value, onMinus, onPlus); if (note != null) { Spacer(Modifier.height(6.dp)); Muted(note, 12) } }
-}
-
-/** Gauge ring open at the bottom, like the mockup. value/maxValue fills the accent arc. */
-@Composable
-fun Gauge(value: Float, maxValue: Float, modifier: Modifier = Modifier) {
-    val p = LocalPal.current
-    Canvas(modifier) {
-        val stroke = size.minDimension * 0.07f
-        val d = size.minDimension - stroke
-        val tl = Offset((size.width - d) / 2, (size.height - d) / 2)
-        val start = 140f; val sweep = 260f
-        drawArc(p.card2, start, sweep, false, tl, Size(d, d), style = Stroke(stroke, cap = StrokeCap.Round))
-        val f = (value / maxValue).coerceIn(0.02f, 1f)
-        drawArc(p.accent, start, sweep * f, false, tl, Size(d, d), style = Stroke(stroke, cap = StrokeCap.Round))
-    }
-}
-
-@Composable
 fun Wave(samples: FloatArray, modifier: Modifier = Modifier, dim: Boolean = false, color: Color? = null) {
     val p = LocalPal.current
     Canvas(modifier) {
@@ -361,13 +341,6 @@ fun Wave(samples: FloatArray, modifier: Modifier = Modifier, dim: Boolean = fals
 
 @Composable
 fun Dot(color: Color, size: Dp = 10.dp) = Box(Modifier.size(size).clip(CircleShape).background(color))
-
-@Composable
-fun ScreenTitle(s: String, trailing: (@Composable () -> Unit)? = null) {
-    Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-        Txt(s, 28, FontWeight.Bold, modifier = Modifier.weight(1f)); trailing?.invoke()
-    }
-}
 
 // ---------------------------------------------------------------- Compact pill buttons (recordings, dialogs)
 
@@ -480,40 +453,6 @@ fun BackRow(title: String, back: () -> Unit) {
         androidx.compose.material3.Icon(Icons.Default.ArrowBack, null, tint = p.text, modifier = Modifier.size(24.dp))
         Spacer(Modifier.width(8.dp))
         Txt(title, 18, FontWeight.Bold, modifier = Modifier.asHeading())
-    }
-}
-
-/** Two equal buttons side by side, with the icon above the label. Falls back to stacked full-width buttons on narrow screens or large text. */
-@Composable
-fun ActionButtonPair(primaryLabel: String, primaryIcon: @Composable () -> Unit, onPrimary: () -> Unit, secondaryLabel: String, onSecondary: () -> Unit) {
-    val fontScale = LocalDensity.current.fontScale
-    // The rule is about the screen width, not the content width inside the page padding.
-    val screenWidthDp = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp
-    BoxWithConstraints(Modifier.fillMaxWidth()) {
-        if (!sideBySide(screenWidthDp.toFloat(), fontScale)) {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                BigButton(primaryLabel, iconContent = primaryIcon, onClick = onPrimary)
-                SmallButton(secondaryLabel, Modifier.fillMaxWidth(), onClick = onSecondary)
-            }
-        } else {
-            val p = LocalPal.current
-            // The side-by-side pair is the main primary CTA: 18dp corners like BigButton.
-            val shape = RoundedCornerShape(18.dp)
-            Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Column(Modifier.weight(1f).fillMaxHeight().heightIn(min = 76.dp).pressFeel(onPress = onPrimary).clip(shape).background(p.accentGradient)
-                    .padding(horizontal = 12.dp, vertical = 8.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-                    primaryIcon()
-                    Txt(primaryLabel, 17, FontWeight.Bold, p.onAccent, align = TextAlign.Center)
-                }
-                Column(Modifier.weight(1f).fillMaxHeight().heightIn(min = 76.dp).pressFeel(onPress = onSecondary).clip(shape).background(p.card2)
-                    .border(BorderStroke(2.dp, p.accent), shape)
-                    .padding(horizontal = 12.dp, vertical = 8.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-                    Txt(secondaryLabel, 17, FontWeight.Bold, p.text, align = TextAlign.Center)
-                }
-            }
-        }
     }
 }
 

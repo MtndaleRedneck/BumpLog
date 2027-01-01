@@ -155,15 +155,11 @@ class Db private constructor(ctx: Context) : SQLiteOpenHelper(ctx, "spotter.db",
         return out
     }
 
-    @Synchronized fun spotByReportId(rid: String): Spot? = spots("report_id=?", arrayOf(rid), test = true).firstOrNull()
     @Synchronized fun spot(id: Long): Spot? = spots("id=?", arrayOf(id.toString()), test = true).firstOrNull()
     @Synchronized fun allSpots(): List<Spot> = spots(null, null)
-    @Synchronized fun latestSpot(): Spot? = spots(null, null, limit = "1").firstOrNull()
     @Synchronized fun pendingSpots(): List<Spot> = spots("review='PENDING'", null)
     @Synchronized fun readyToSend(): List<Spot> = spots("review='CONFIRMED' AND report_status='NONE'", null)
     @Synchronized fun warnSpots(): List<Spot> = spots("warn=1 AND review NOT IN ('DISMISSED','FIXED')", null)
-    @Synchronized fun driveSpots(driveId: Long): List<Spot> = spots("drive_id=?", arrayOf(driveId.toString()))
-
     /**
      * Records a hit. A hit within 30 m of an existing spot, travelling the same way, joins that spot
      * and bumps its count. Otherwise it starts a new spot.
@@ -243,7 +239,6 @@ class Db private constructor(ctx: Context) : SQLiteOpenHelper(ctx, "spotter.db",
     @Synchronized fun restoreReport(id: Long) = update(id, "review" to "CONFIRMED")
     fun setWarn(id: Long, warn: Boolean) = update(id, "warn" to warn)
     fun setType(id: Long, t: DefectType) = update(id, "type" to t.name, "type_user" to true)
-    fun setAddress(id: Long, a: String) = update(id, "address" to a)
     fun setPlace(id: Long, address: String, town: String, county: String) = update(id, "address" to address, "town" to town, "county" to county)
     /** The user confirmed what this is during the drive. [fileTrip] = include it in the end-of-trip email. */
     fun logSpot(id: Long, t: DefectType, severity: String, fileTrip: Boolean) {
@@ -292,7 +287,6 @@ class Db private constructor(ctx: Context) : SQLiteOpenHelper(ctx, "spotter.db",
         val s = spot(h.spotId) ?: return null
         return h to s
     }
-    @Synchronized fun topSaves(n: Int = 5): List<Spot> = spots("saves>0", null, order = "saves DESC", limit = n.toString())
     fun markSent(id: Long, now: Long) = update(id, "report_status" to "SENT", "sent_ts" to now)
 
     /** Every spot whose report went to the mail app, newest send first - the Reported tab. */
@@ -313,9 +307,6 @@ class Db private constructor(ctx: Context) : SQLiteOpenHelper(ctx, "spotter.db",
     fun reportAgain(id: Long, now: Long) = update(id,
         "report_no" to takeReportNo(), "report_ts" to now, "sent_ts" to now,
         "report_outcome" to "NONE", "outcome_ts" to 0)
-    /** Undoes a report-again whose email never went out: the old number, times and outcome come back. */
-    fun unReportAgain(id: Long, reportNo: Int, reportTs: Long, sentTs: Long, outcome: String, outcomeTs: Long) =
-        update(id, "report_no" to reportNo, "report_ts" to reportTs, "sent_ts" to sentTs, "report_outcome" to outcome, "outcome_ts" to outcomeTs)
     /** The conditional rollback: ONE statement, applied only while the row still carries the report time that this Report again set. Another re-report
      *  of the same spot changed report_ts, so it no-ops; running it twice is harmless. Returns whether it changed the row. */
     @Synchronized fun unReportAgainIf(r: Rollback): Boolean {
@@ -492,17 +483,6 @@ class Db private constructor(ctx: Context) : SQLiteOpenHelper(ctx, "spotter.db",
 
     private val hitCols = arrayOf("id", "spot_id", "drive_id", "ts", "lat", "lon", "heading", "speed", "peak_g", "duration", "peaks", "type", "low_conf")
 
-    /** Review's list in one query: recent hits joined to their spots, newest first. */
-    @Synchronized fun reviewRows(limit: Int = 200): List<Pair<Hit, Spot>> {
-        val out = ArrayList<Pair<Hit, Spot>>()
-        val cols = hitCols.joinToString(",") { "h.$it" } + "," + spotCols.split(",").joinToString(",") { "s.$it" }
-        readableDatabase.rawQuery("SELECT $cols FROM hits h JOIN spots s ON s.id = h.spot_id ORDER BY h.ts DESC LIMIT ?",
-            arrayOf(limit.toString())).use { c ->
-            while (c.moveToNext()) out.add(hitOf(c) to spotOf(c, hitCols.size))
-        }
-        return out
-    }
-
     /** Newest spots the Report-last-hit button may open: waiting on you, or confirmed and not yet sent. */
     @Synchronized fun reportableSpots(limit: Int = 6): List<Spot> =
         spots("review='PENDING' OR (review='CONFIRMED' AND report_status='NONE')", null, limit = limit.toString())
@@ -607,8 +587,6 @@ class Db private constructor(ctx: Context) : SQLiteOpenHelper(ctx, "spotter.db",
         noteWrite()
         return n
     }
-    @Synchronized fun testCount(): Int = readableDatabase.rawQuery("SELECT COUNT(*) FROM spots WHERE report_id LIKE 'TEST-%'", null).use { it.moveToFirst(); it.getInt(0) }
-
     /** Parses a number that may use a comma decimal; throws on junk or non-finite values. */
     private fun num(t: String): Double {
         val v = t.trim().replace(',', '.').toDouble()

@@ -153,7 +153,6 @@ object Prefs {
         get() = rawAddress().let { if (isValidEmail(it)) it else "" }
         set(v) = when (assistant) { "TAB" -> addrTab = v; "CUSTOM" -> addrCustom = v; else -> addrInstinct = v }
 
-    var updateCheck: Boolean get() = b("update_check", true); set(v) = sp.edit().putBoolean("update_check", v).apply()
     /** Spots handed to the mail app but not confirmed sent: comma-joined ids, or "" when none. Survives the app being killed. */
     var askSentFor: String get() = s("ask_sent_for", ""); set(v) = sp.edit().putString("ask_sent_for", v).apply()
     /** All three pending-question values in ONE edit, so a kill or a reader never sees a half-written question. Only PendingAsk calls this. */

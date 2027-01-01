@@ -185,8 +185,6 @@ object Sound {
 
     private var recorder: android.media.MediaRecorder? = null
     private var recordingKey: String? = null
-    val recordingNow: String? get() = recordingKey
-
     /** Starts recording a clip for [key]. Needs the microphone permission already granted. */
     fun startRecording(ctx: Context, key: String): Boolean {
         stopRecording()

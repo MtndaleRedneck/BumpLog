@@ -175,9 +175,6 @@ object Backup {
 
     private class Attempt(val uri: android.net.Uri?, val failure: SaveResult?)
 
-    /** Writes the full backup zip into the auto-backup folder the owner picked. False when no folder is set or the write fails. */
-    fun autoSave(ctx: Context): Boolean = autoSaveResult(ctx) is SaveResult.Saved
-
     /** The one place backup outcomes reach the Settings failure line: every failure names itself,
      *  and every success - manual or weekly - clears it, so a stale "Backup failed" never survives
      *  a later good save. No folder picked is not a failure and clears a stale line too. */
@@ -215,13 +212,6 @@ object Backup {
         } catch (e: BackupTooLarge) { Attempt(null, SaveResult.TooLarge(e.reason)) }
         catch (e: Exception) { Attempt(null, SaveResult.Failed("the file would not write")) }
     }
-
-    /**
-     * Saves a fresh backup into the picked folder and reads it all the way back: every entry decompressed, the zip's
-     * end record checked by ZipFile. Only then is it offered as the safety copy before a delete (item 11).
-     * False when no folder is set, the write fails, or the read-back fails.
-     */
-    fun autoSaveVerified(ctx: Context): Boolean = autoSaveVerifiedResult(ctx) is SaveResult.Saved
 
     /**
      * The typed form of [autoSaveVerified]. The size limits now live in [writeZip] itself, so a backup

@@ -39,10 +39,4 @@ object Geo {
         return Math.toDegrees(p2) to Math.toDegrees(l2)
     }
 
-    /** Lateral (sideways) offset in meters of point P from the line through A heading `heading`. */
-    fun lateralOffset(aLat: Double, aLon: Double, heading: Double, pLat: Double, pLon: Double): Double {
-        val d = distance(aLat, aLon, pLat, pLon)
-        val brg = bearing(aLat, aLon, pLat, pLon)
-        return abs(d * sin(Math.toRadians(angleDiff(brg, heading))))
-    }
 }
