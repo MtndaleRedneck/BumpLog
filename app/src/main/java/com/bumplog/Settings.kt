@@ -458,8 +458,8 @@ private fun BackupCards() {
                         }
                     }
                 } else {
-                    val b = i.readAtMost(1_000_001)
-                    if (b.size > 1_000_000) "That file is over 1 MB, so it was not imported."
+                    val b = i.readAtMost(10_000_001)
+                    if (b.size > 10_000_000) "That file is over 10 MB, so it was not imported."
                     else {
                         val r = Db.get(ctx).importCsv(String(b))
                         if (r == null) "That file is not a BumpLog backup or CSV export."

@@ -247,18 +247,18 @@ object Backup {
     internal fun readsBack(f: File): Boolean = try {
         val names = java.util.zip.ZipFile(f).use { z -> z.entries().toList().map { it.name } }
         var json: ByteArray? = null
-        var read = 0
+        val read = HashSet<String>()
         java.util.zip.ZipInputStream(f.inputStream().buffered()).use { z ->
             val buf = ByteArray(65536)
             while (true) {
                 val e = z.nextEntry ?: break
-                read++
+                read.add(e.name)
                 if (e.name == "backup.json") json = z.readAtMost(MAX_JSON + 1)
                 while (z.read(buf) >= 0) { }
             }
         }
         val data = json
-        read == names.size && data != null && data.size <= MAX_JSON &&
+        read == names.toSet() && data != null && data.size <= MAX_JSON &&
             JSONObject(String(data)).optString("format") == "BumpLog backup"
     } catch (e: Exception) { false }
 

@@ -92,7 +92,7 @@ jobs:
           trap 'rm -f "$RUNNER_TEMP/release.keystore"' EXIT
           echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/release.keystore"
           export KEYSTORE_FILE="$RUNNER_TEMP/release.keystore"
-          ./gradlew --no-daemon assembleRelease assembleDebug
+          ./gradlew --no-daemon ${{ inputs.publish && '--no-build-cache' || '' }} assembleRelease assembleDebug
           rm -f "$RUNNER_TEMP/release.keystore"
 
       - name: Name the APK

@@ -45,6 +45,8 @@ android {
             if (ksFile != null) signingConfig = signingConfigs.getByName("release")
         }
     }
+    // assembleRelease fails on any call newer than minSdk.
+    lint { fatal += "NewApi" }
     buildFeatures {
         compose = true
         buildConfig = true

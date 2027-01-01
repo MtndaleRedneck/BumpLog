@@ -185,13 +185,19 @@ class Db private constructor(ctx: Context) : SQLiteOpenHelper(ctx, "spotter.db",
             spotId = near.id
             val maxG = maxOf(near.maxG, h.peakG)
             val v = ContentValues().apply {
-                put("hit_count", if (near.manual) 1 else near.hitCount + 1); put("max_g", maxG); put("last_ts", h.ts)
+                put("hit_count", if (near.manual) 1 else near.hitCount + 1); put("max_g", maxG)
+                if (near.manual) put("first_ts", h.ts) // reports show when it was hit, not when it was marked; put("last_ts", h.ts)
                 put("drive_id", h.driveId); put("clean_passes", 0)
                 // A spot re-centres on the average of its hits only until its report is handed to the mail app
                 // (the "did the email go out?" ask), not only after "Yes, sent": the handed-off position is what
                 // the city gets. Later hits still count. A shaky fix never moves the pin at all (item 5).
                 if (!h.lowConf && near.reportStatus == "NONE" && near.id.toString() !in Prefs.askSentFor.split(",")) {
-                    val n = near.hitCount
+                    // A hand mark is where the driver steered around it: the real hit replaces it, never averages with it.
+                    val n = if (near.manual) 0 else near.hitCount
+                    if (near.manual) {
+                        put("speed", h.speedMph)
+                        if (h.heading >= 0) put("heading", h.heading)
+                    }
                     put("lat", (near.lat * n + h.lat) / (n + 1)); put("lon", (near.lon * n + h.lon) / (n + 1))
                 }
                 if (!near.typeUser) put("type", guess.name)
@@ -199,6 +205,8 @@ class Db private constructor(ctx: Context) : SQLiteOpenHelper(ctx, "spotter.db",
                 if (maxG >= Prefs.severeG && near.review != "DISMISSED") put("warn", 1)
             }
             db.update("spots", v, "id=?", arrayOf(spotId.toString()))
+            // Drop the mark's 0 g placeholder so exports count one hit. A damage report pointing at it keeps it.
+            if (near.manual) db.delete("hits", "spot_id=? AND peak_g=0 AND id NOT IN (SELECT hit_id FROM damage)", arrayOf(spotId.toString()))
         } else {
             val v = ContentValues().apply {
                 put("report_id", newReportId("BL", h.ts)); put("lat", h.lat); put("lon", h.lon); put("heading", h.heading)
